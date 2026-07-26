@@ -1,0 +1,21 @@
+{
+  "name": "discord-prep-bot",
+  "version": "1.0.0",
+  "description": "Discord Bot to automatically update Google Sheets for Prep Center shipments",
+  "main": "bot.js",
+  "scripts": {
+    "start": "node start-all.js",
+    "bot": "node bot.js",
+    "server": "node server.js"
+  },
+  "dependencies": {
+    "@google/generative-ai": "^0.24.1",
+    "discord.js": "^14.11.0",
+    "express": "^5.2.1",
+    "multer": "^2.2.0",
+    "node-fetch": "^2.6.9",
+    "pdf-lib": "^1.17.1",
+    "sharp": "^0.35.3",
+    "xlsx": "^0.18.5"
+  }
+}

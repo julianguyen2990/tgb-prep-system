@@ -1,0 +1,1070 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TGB - Texas Prep - Automated Dashboard</title>
+  <!-- Google Fonts Outfit & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-container">
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <div class="logo-icon" style="font-size: 14px; font-weight: 800;">TGB</div>
+        <div class="brand-details">
+          <h2>TGB Prep System</h2>
+          <span class="badge online" id="wh-badge-sidebar">Loading...</span>
+        </div>
+      </div>
+
+      <!-- Admin: warehouse switcher -->
+      <div id="admin-wh-switcher" style="display:none; padding: 0 16px 12px;">
+        <label style="font-size:10px; font-weight:600; color: var(--text-muted); text-transform:uppercase; letter-spacing:0.06em; display:block; margin-bottom:6px;">Xem kho</label>
+        <select id="admin-wh-select" style="width:100%; padding:7px 10px; background:rgba(255,255,255,0.06); border:1px solid var(--border-color); color:var(--text-main); border-radius:8px; font-family:var(--font-heading); font-size:12px; cursor:pointer;">
+          <option value="">🏢 Tất cả kho</option>
+        </select>
+      </div>
+
+      <nav class="sidebar-menu">
+        <button class="nav-item active" data-tab="overview">
+          <i data-lucide="layout-dashboard"></i>
+          <span>Tổng quan</span>
+        </button>
+        <button class="nav-item" data-tab="stock">
+          <i data-lucide="package"></i>
+          <span>Tồn kho</span>
+        </button>
+        <button class="nav-item" data-tab="purchasing">
+          <i data-lucide="shopping-cart"></i>
+          <span>Đơn đặt hàng (Inbound)</span>
+        </button>
+        <button class="nav-item" data-tab="fbm">
+          <i data-lucide="shopping-bag"></i>
+          <span>Đơn lẻ FBM (BM)</span>
+        </button>
+        <button class="nav-item" data-tab="fba">
+          <i data-lucide="truck"></i>
+          <span>Gửi lô FBA</span>
+        </button>
+        <button class="nav-item" data-tab="ra">
+          <i data-lucide="store"></i>
+          <span>Mua hàng RA</span>
+        </button>
+        <!-- Admin only: cross-warehouse report -->
+        <button class="nav-item admin-only" data-tab="report" style="display:none;">
+          <i data-lucide="bar-chart-2"></i>
+          <span>Báo cáo tổng hợp</span>
+        </button>
+        <!-- Admin only: user management -->
+        <button class="nav-item admin-only" data-tab="users" style="display:none;">
+          <i data-lucide="users"></i>
+          <span>Quản lý tài khoản</span>
+        </button>
+      </nav>
+      <div class="sidebar-footer">
+        <p>Phiên bản v6.0.0 (Multi-WH)</p>
+        <small id="sidebar-user-info">Đang tải...</small>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="main-content">
+      <!-- Top Bar -->
+      <header class="topbar">
+        <div class="page-title">
+          <h1 id="current-tab-title">Tổng quan hệ thống</h1>
+          <p id="current-tab-subtitle">Theo dõi trạng thái kho hàng, nhập/xuất thực tế.</p>
+        </div>
+        <div class="header-actions">
+          <button id="btn-refresh" class="btn btn-icon" title="Làm mới dữ liệu">
+            <i data-lucide="refresh-cw"></i>
+          </button>
+        </div>
+        <div class="user-profile">
+          <!-- Warehouse badge -->
+          <div id="wh-badge-topbar" style="display:inline-flex; align-items:center; gap:6px; padding:6px 12px; border-radius:20px; border:1px solid var(--border-color); font-size:12px; font-weight:600;">
+            <span id="wh-dot-topbar" style="width:8px;height:8px;border-radius:50%;background:#6366f1;display:inline-block;"></span>
+            <span id="wh-name-topbar">Loading...</span>
+          </div>
+          <!-- User info + logout -->
+          <div style="display:flex;align-items:center;gap:8px;">
+            <div style="text-align:right;">
+              <div id="user-display-name" style="font-size:13px;font-weight:600;color:var(--text-main);">...</div>
+              <div id="user-role-label" style="font-size:11px;color:var(--text-muted);">...</div>
+            </div>
+            <button id="btn-logout" class="btn btn-secondary" style="padding:8px 12px;font-size:12px;" title="Đăng xuất">
+              <i data-lucide="log-out" style="width:14px;height:14px;"></i>
+            </button>
+          </div>
+          <button id="btn-backup-download" class="btn btn-secondary" style="border: 1px solid var(--warning); color: var(--warning); display: inline-flex; align-items: center; gap: 6px;" title="Tải file sao lưu Database dạng JSON">
+            <i data-lucide="database"></i> Sao lưu
+          </button>
+          <button id="btn-export" class="btn btn-secondary">
+            <i data-lucide="download"></i> Export CSV
+          </button>
+        </div>
+      </header>
+
+      <!-- Content Views -->
+      <div class="content-body">
+        
+        <!-- Tab: Overview -->
+        <section id="view-overview" class="tab-view active">
+          <!-- Stats Grid -->
+          <div class="stats-grid">
+            <div class="stat-card">
+              <div class="stat-icon purple"><i data-lucide="package"></i></div>
+              <div class="stat-info">
+                <h3>Tổng sản phẩm ASIN</h3>
+                <span class="stat-value" id="stat-total-asins">0</span>
+              </div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon blue"><i data-lucide="boxes"></i></div>
+              <div class="stat-info">
+                <h3>Tổng tồn kho hiện tại</h3>
+                <span class="stat-value" id="stat-total-stock">0</span>
+              </div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon orange"><i data-lucide="clock"></i></div>
+              <div class="stat-info">
+                <h3>Đơn mua chưa về kho</h3>
+                <span class="stat-value" id="stat-pending-orders">0</span>
+              </div>
+            </div>
+            <div class="stat-card alert-card" id="mismatch-stat-card">
+              <div class="stat-icon red"><i data-lucide="alert-triangle"></i></div>
+              <div class="stat-info">
+                <h3>Sai lệch thực nhận</h3>
+                <span class="stat-value" id="stat-mismatch-count">0</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="two-column-layout">
+            <!-- Recent Transactions Table -->
+            <div class="card col-main">
+              <div class="card-header">
+                <h2>Cảnh báo sai lệch số lượng (Inbound Mismatch)</h2>
+                <span class="badge danger" id="mismatch-badge-count">0 đơn cần xử lý</span>
+              </div>
+              <div class="table-responsive">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Ngày đặt</th>
+                      <th>ASIN</th>
+                      <th>Số đơn / Tracking</th>
+                      <th>Đặt mua</th>
+                      <th>Thực nhận</th>
+                      <th>Lệch</th>
+                      <th>Thao tác</th>
+                    </tr>
+                  </thead>
+                  <tbody id="mismatch-list-body">
+                    <!-- Dynamic Rows -->
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Bot Status Panel -->
+            <div class="card col-side">
+              <div class="card-header">
+                <h2>Thông tin kết nối Bot</h2>
+              </div>
+              <div class="connection-details">
+                <div class="connection-row">
+                  <span>Trạng thái webhook</span>
+                  <span class="status-label success">Hoạt động</span>
+                </div>
+                <div class="connection-row">
+                  <span>URL nhận payload</span>
+                  <code class="code-url">http://localhost:3000/api/webhook</code>
+                </div>
+                <div class="connection-row">
+                  <span>Kênh Discord ID</span>
+                  <code class="code-url">1521740010993483971</code>
+                </div>
+                <div class="guide-box">
+                  <h4>💡 Hướng dẫn vận hành</h4>
+                  <ol>
+                    <li>Bot Discord sẽ gửi dữ liệu trực tiếp về server local này.</li>
+                    <li>Sử dụng nhãn dán trong Discord sẽ tự động cập nhật bảng bên trái.</li>
+                    <li>Nếu có sai lệch, dòng tương ứng sẽ được bôi đỏ trên dashboard này để bạn xử lý.</li>
+                  </ol>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Tab: Stock -->
+        <section id="view-stock" class="tab-view">
+          <!-- Sub-tabs for Dual Inventory Model (Option A) -->
+          <div class="sub-tab-container" style="margin-bottom: 20px; display: flex; gap: 12px; border-bottom: 2px solid var(--border-color); padding-bottom: 12px;">
+            <button class="sub-tab-btn active" id="stock-subtab-physical" data-stock-type="physical" style="padding: 10px 18px; border-radius: 8px; font-weight: 600; cursor: pointer; border: none; background: var(--primary-gradient); color: #fff; display: flex; align-items: center; gap: 8px; font-family: var(--font-heading); font-size: 13px; transition: all 0.2s ease;">
+              <i data-lucide="box" style="width: 16px; height: 16px;"></i> 📦 1. Kho TGB (Hàng Nhập Mua)
+              <span class="badge" id="cnt-physical-badge" style="background: rgba(255,255,255,0.25); color: #fff; border-radius: 12px; padding: 2px 8px; font-size: 11px;">0</span>
+            </button>
+            <button class="sub-tab-btn" id="stock-subtab-virtual" data-stock-type="virtual" style="padding: 10px 18px; border-radius: 8px; font-weight: 600; cursor: pointer; border: none; background: rgba(255,255,255,0.05); color: var(--text-dark); display: flex; align-items: center; gap: 8px; font-family: var(--font-heading); font-size: 13px; transition: all 0.2s ease;">
+              <i data-lucide="layers" style="width: 16px; height: 16px;"></i> 🏷️ 2. Kho ASIN Amazon (Bán Hàng)
+              <span class="badge" id="cnt-virtual-badge" style="background: rgba(255,255,255,0.08); color: var(--text-dark); border-radius: 12px; padding: 2px 8px; font-size: 11px;">0</span>
+            </button>
+          </div>
+
+          <div class="filter-actions">
+            <div class="search-box">
+              <i data-lucide="search"></i>
+              <input type="text" id="search-stock" placeholder="Tìm kiếm theo ASIN hoặc tên sản phẩm...">
+            </div>
+            <div style="display: flex; gap: 8px;">
+              <button class="btn btn-secondary" id="btn-import-csv" style="border: 1px solid var(--primary-color); color: var(--primary-color);">
+                <i data-lucide="upload"></i> Import từ Master CSV
+              </button>
+              <button class="btn btn-primary" id="btn-add-product">
+                <i data-lucide="plus"></i> <span id="btn-add-product-label">Thêm Mã Kho TGB</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead id="stock-table-head">
+                  <!-- Dynamic Headers -->
+                </thead>
+                <tbody id="stock-list-body">
+                  <!-- Dynamic Rows -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- Tab: Purchasing (Inbound) -->
+        <section id="view-purchasing" class="tab-view">
+
+          <!-- ====== PHẦN 1: ĐƠN MUA (TGB NHẬP) ====== -->
+          <div style="margin-bottom: 8px;">
+            <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 16px;">
+              <div style="width: 4px; height: 28px; background: var(--primary-gradient); border-radius: 4px;"></div>
+              <div>
+                <h2 style="font-family: var(--font-heading); font-size: 16px; font-weight: 700; margin: 0;">📋 Đơn Mua (TGB Nhập)</h2>
+                <p style="font-size: 12px; color: var(--text-muted); margin: 2px 0 0;">Dữ liệu do bạn mua hàng TGB nhập lên — số lượng dự kiến, tracking</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="purchasing-layout" style="margin-bottom: 32px;">
+            <!-- Add Order Form -->
+            <div class="card form-card">
+              <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
+                <h2>Tạo đơn đặt mua mới</h2>
+                <button type="button" class="btn btn-secondary btn-xs" id="btn-quick-add-product" style="border: 1px solid var(--primary-color); color: var(--primary-color); padding: 5px 10px; font-size: 11px; font-weight: 600; display: inline-flex; align-items: center; gap: 4px; border-radius: 6px; cursor: pointer;">
+                  <i data-lucide="plus-circle" style="width: 13px; height: 13px;"></i> + Tạo Mã Kho TGB
+                </button>
+              </div>
+              <form id="form-add-order">
+                <div class="form-group">
+                  <label for="order-asin">Mã Kho TGB (Mã Nhập Hàng)</label>
+                  <input type="text" id="order-asin" list="asin-list-data" placeholder="Nhập hoặc chọn Mã Kho TGB..." required autocomplete="off">
+                  <datalist id="asin-list-data">
+                    <!-- Dynamic Options -->
+                  </datalist>
+                  <small style="color: var(--text-muted); font-size: 11px; display: block; margin-top: 4px;">
+                    Nhập Mã Kho TGB do bạn tự quy định. Nếu mã chưa có trong kho, hệ thống sẽ tự động tạo mới dưới đây.
+                  </small>
+                </div>
+                <!-- Hiển thị khi nhập SKU/ASIN mới chưa có trong hệ thống -->
+                <div class="form-group" id="new-asin-desc-container" style="display: none; border-left: 3px solid var(--warning); padding-left: 12px; background: rgba(245, 158, 11, 0.08); padding: 12px; border-radius: 6px; margin-bottom: 20px;">
+                  <label for="order-new-desc" style="color: var(--warning); font-size: 13px; font-weight: 600; margin-bottom: 6px; display: flex; align-items: center; gap: 6px;">
+                    <i data-lucide="plus-circle" style="width: 16px; height: 16px;"></i> Tạo Mã Kho TGB mới (Chưa có trong hệ thống)
+                  </label>
+                  <input type="text" id="order-new-desc" placeholder="Tên / Quy cách sản phẩm thực tế (Ví dụ: Crayola Crayons 24 Pack Physical...)">
+                </div>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label for="order-qty">Số lượng mua</label>
+                    <input type="number" id="order-qty" min="1" placeholder="Ví dụ: 50" required>
+                  </div>
+                  <div class="form-group">
+                    <label for="order-number">Mã đơn hàng</label>
+                    <input type="text" id="order-number" placeholder="Ví dụ: AMZ-123">
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label for="order-tracking">Mã vận đơn (Tracking Number)</label>
+                  <input type="text" id="order-tracking" placeholder="Nhập mã tracking nhận từ AMZ/Nhà cung cấp" required>
+                  <small>Dùng mã này để Bot tự động khớp khi hàng về kho Prep.</small>
+                </div>
+                <div class="form-group">
+                  <label for="order-status">Trạng thái vận chuyển</label>
+                  <select id="order-status">
+                    <option value="Đang vận chuyển" selected>Đang vận chuyển</option>
+                    <option value="Hàng sắp đến">Hàng sắp đến</option>
+                    <option value="Đã đến kho">Hàng đã đến kho</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="order-note">Ghi chú đặt mua</label>
+                  <input type="text" id="order-note" placeholder="Không bắt buộc">
+                </div>
+                <button type="submit" class="btn btn-primary btn-block">Tạo đơn đặt hàng</button>
+              </form>
+            </div>
+
+            <!-- PO List (TGB Input Only) -->
+            <div class="card list-card">
+              <div class="card-header">
+                <h2>Danh sách Đơn Mua</h2>
+                <div class="search-box sm">
+                  <i data-lucide="search"></i>
+                  <input type="text" id="search-po" placeholder="Tìm ASIN, mã đơn...">
+                </div>
+              </div>
+              <div class="table-responsive">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Ngày đặt</th>
+                      <th>Mã đơn</th>
+                      <th>ASIN</th>
+                      <th>Mô tả</th>
+                      <th class="txt-center">SL đặt</th>
+                      <th>Mã Tracking</th>
+                      <th>Ghi chú</th>
+                      <th>Trạng thái Vận chuyển</th>
+                      <th>Thao tác</th>
+                    </tr>
+                  </thead>
+                  <tbody id="po-list-body">
+                    <!-- Dynamic Rows -->
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- ====== PHẦN 2: THỰC NHẬN KHO (BOT DISCORD) ====== -->
+          <div style="margin-bottom: 8px;">
+            <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 16px;">
+              <div style="width: 4px; height: 28px; background: linear-gradient(135deg, #10b981, #059669); border-radius: 4px;"></div>
+              <div>
+                <h2 style="font-family: var(--font-heading); font-size: 16px; font-weight: 700; margin: 0;">📦 Thực Nhận Kho (Bot Discord Báo Về)</h2>
+                <p style="font-size: 12px; color: var(--text-muted); margin: 2px 0 0;">Dữ liệu do Bot Discord tự động cập nhật khi kho Prep quét nhận hàng</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2>Đối chiếu Đặt mua vs Thực nhận</h2>
+              <div style="display: flex; gap: 8px; align-items: center;">
+                <div style="font-size: 11px; color: var(--text-muted); padding: 4px 8px; background: rgba(255,255,255,0.04); border-radius: 6px; border: 1px solid var(--border-color);">
+                  🤖 Tự động cập nhật từ Discord Bot
+                </div>
+                <div class="search-box sm">
+                  <i data-lucide="search"></i>
+                  <input type="text" id="search-purchasing" placeholder="Tìm tracking, ASIN...">
+                </div>
+              </div>
+            </div>
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Ngày đặt</th>
+                    <th>Mã đơn</th>
+                    <th>ASIN</th>
+                    <th>Mô tả sản phẩm</th>
+                    <th class="txt-center">SL đặt mua</th>
+                    <th>Mã Tracking</th>
+                    <th class="txt-center">Thực nhận</th>
+                    <th class="txt-center">Chênh lệch</th>
+                    <th>Ngày nhận</th>
+                    <th>Ghi chú</th>
+                    <th>Trạng thái</th>
+                    <th class="txt-center">Thao tác</th>
+                  </tr>
+                </thead>
+                <tbody id="purchasing-list-body">
+                  <!-- Dynamic Rows -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+        </section>
+
+        <!-- Tab: RA (Texas Retail Arbitrage) -->
+        <section id="view-ra" class="tab-view">
+          <div class="purchasing-layout">
+            <!-- Add RA Purchase Form -->
+            <div class="card form-card">
+              <div class="card-header">
+                <h2>Ghi nhận mua hàng RA mới (Texas)</h2>
+              </div>
+              <form id="form-add-ra">
+                <div class="form-row">
+                  <div class="form-group">
+                    <label for="ra-date">Ngày mua</label>
+                    <input type="text" id="ra-date" placeholder="Ví dụ: 17/07/2026">
+                  </div>
+                  <div class="form-group">
+                    <label for="ra-buyer">Người mua <span style="color: var(--danger);">*</span></label>
+                    <input type="text" id="ra-buyer" placeholder="Ví dụ: Sơn, Hùng..." required>
+                  </div>
+                </div>
+                
+                <div class="form-row">
+                  <div class="form-group">
+                    <label for="ra-store">Cửa hàng <span style="color: var(--danger);">*</span></label>
+                    <input type="text" id="ra-store" placeholder="Ví dụ: TARGET, WALMART..." required>
+                  </div>
+                  <div class="form-group">
+                    <label for="ra-store-address">Địa chỉ / Chi nhánh</label>
+                    <input type="text" id="ra-store-address" placeholder="Ví dụ: North Dallas...">
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <label for="ra-asin">Mã ASIN <span style="color: var(--danger);">*</span></label>
+                  <input type="text" id="ra-asin" list="asin-list-data" placeholder="Nhập hoặc chọn mã ASIN..." required autocomplete="off">
+                </div>
+
+                <div class="form-row">
+                  <div class="form-group">
+                    <label for="ra-prod-id">Mã sản phẩm / Barcode (UPC)</label>
+                    <input type="text" id="ra-prod-id" placeholder="Ví dụ: 8931234567">
+                  </div>
+                  <div class="form-group">
+                    <label for="ra-pack">Quy cách (Pack)</label>
+                    <input type="text" id="ra-pack" placeholder="Ví dụ: Pack 6, Pack 12...">
+                  </div>
+                </div>
+
+                <div class="form-row">
+                  <div class="form-group">
+                    <label for="ra-qty-needed">Số lượng cần mua</label>
+                    <input type="number" id="ra-qty-needed" min="0" placeholder="Số lượng kế hoạch">
+                  </div>
+                  <div class="form-group">
+                    <label for="ra-qty-bought">Số lượng thực mua <span style="color: var(--danger);">*</span></label>
+                    <input type="number" id="ra-qty-bought" min="0" placeholder="Số lượng đã mua" required>
+                  </div>
+                </div>
+
+                <div class="form-row">
+                  <div class="form-group">
+                    <label for="ra-cost-unit">Đơn giá ($)</label>
+                    <input type="number" id="ra-cost-unit" step="0.01" min="0" placeholder="Ví dụ: 12.50">
+                  </div>
+                  <div class="form-group">
+                    <label for="ra-status">Trạng thái kho hàng</label>
+                    <select id="ra-status">
+                      <option value="Chưa mua">Chưa mua</option>
+                      <option value="Đang chuyển về prep" selected>Đang chuyển về prep</option>
+                      <option value="Đã về prep">Đã về prep</option>
+                      <option value="Đã ship đi">Đã ship đi</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <label for="ra-note">Ghi chú mua hàng</label>
+                  <input type="text" id="ra-note" placeholder="Không bắt buộc">
+                </div>
+
+                <div class="form-group">
+                  <label for="ra-receipt">
+                    <span style="display:flex; align-items:center; gap:6px;">
+                      <i data-lucide="file-up" style="width:14px;height:14px;"></i>
+                      Hóa đơn mua hàng (Receipt) — PDF/Image
+                    </span>
+                  </label>
+                  <div id="ra-receipt-drop-zone" style="border: 2px dashed var(--border-color); border-radius: var(--radius-md); padding: 18px 14px; text-align: center; cursor: pointer; transition: all 0.2s; background: rgba(0,0,0,0.1); position: relative;">
+                    <i data-lucide="upload-cloud" style="width:24px;height:24px;color:var(--text-muted); display:block; margin:0 auto 6px;"></i>
+                    <span id="ra-receipt-drop-text" style="font-size:12px; color:var(--text-muted);">Kéo thả file hóa đơn hoặc <strong style="color:var(--primary-color);">bấm để chọn</strong></span>
+                    <span id="ra-receipt-filename" style="display:none; font-size:11px; color:var(--success); margin-top:4px;"></span>
+                    <input type="file" id="ra-receipt" accept=".pdf,.png,.jpg,.jpeg,.webp" style="position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;">
+                  </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-block">Ghi nhận đơn mua RA</button>
+              </form>
+            </div>
+
+            <!-- RA Purchase History List -->
+            <div class="card list-card">
+              <div class="card-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+                <h2>Lịch sử mua hàng RA (Texas Team)</h2>
+                <div style="display: flex; gap: 8px; align-items: center;">
+                  <div class="search-box sm" style="margin: 0;">
+                    <i data-lucide="search"></i>
+                    <input type="text" id="search-ra" placeholder="Tìm ASIN, Người mua, Cửa hàng...">
+                  </div>
+                  <button class="btn btn-secondary" id="btn-export-ra" style="border: 1px solid var(--primary-color); color: var(--primary-color); padding: 8px 16px; font-size: 13px; display: flex; align-items: center; gap: 6px;">
+                    <i data-lucide="download" style="width: 14px; height: 14px;"></i> Xuất Excel RA
+                  </button>
+                </div>
+              </div>
+              <div class="table-responsive">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Ngày mua</th>
+                      <th>Người mua</th>
+                      <th>Cửa hàng / Chi nhánh</th>
+                      <th>ASIN</th>
+                      <th>Sản phẩm / Mã vạch</th>
+                      <th class="txt-center">Số lượng</th>
+                      <th>Giá/Tổng chi</th>
+                      <th>Trạng thái kho</th>
+                      <th class="txt-center">Hóa đơn</th>
+                      <th>Ghi chú</th>
+                      <th class="txt-center">Thao tác</th>
+                    </tr>
+                  </thead>
+                  <tbody id="ra-list-body">
+                    <!-- Dynamic Rows -->
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Tab: FBM -->
+        <section id="view-fbm" class="tab-view">
+          <div class="purchasing-layout">
+            <!-- Add FBM Form -->
+            <div class="card form-card">
+              <div class="card-header">
+                <h2>Tạo đơn FBM mới</h2>
+              </div>
+              <form id="form-add-fbm">
+                <div class="form-group">
+                  <label for="fbm-asin">Nhập hoặc Chọn ASIN</label>
+                  <input type="text" id="fbm-asin" list="fbm-asin-list-data" placeholder="Nhập hoặc chọn mã ASIN..." required autocomplete="off">
+                  <datalist id="fbm-asin-list-data">
+                    <!-- Dynamic Options -->
+                  </datalist>
+                </div>
+                <div class="form-group">
+                  <label for="fbm-sku">Mã SKU (FBM SKU)</label>
+                  <input type="text" id="fbm-sku" list="fbm-sku-list-data" placeholder="Ví dụ: NANA-MACADAMIA-FBM">
+                  <datalist id="fbm-sku-list-data"></datalist>
+                </div>
+                <div class="form-group">
+                  <label for="fbm-customer">Tên khách hàng</label>
+                  <input type="text" id="fbm-customer" placeholder="Ví dụ: Nguyen Van A">
+                </div>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label for="fbm-qty">Số lượng gửi</label>
+                    <input type="number" id="fbm-qty" min="1" value="1" required>
+                  </div>
+                  <div class="form-group">
+                    <label for="fbm-tracking">Mã vận đơn FBM (Tracking)</label>
+                    <input type="text" id="fbm-tracking" placeholder="Mã tracking USPS/UPS/FedEx">
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label for="fbm-note">Ghi chú đơn lẻ</label>
+                  <input type="text" id="fbm-note" placeholder="Ví dụ: Tên khách hàng, ghi chú đóng gói...">
+                </div>
+                <div class="form-group">
+                  <label for="fbm-label">
+                    <span style="display:flex; align-items:center; gap:6px;">
+                      <i data-lucide="file-up" style="width:14px;height:14px;"></i>
+                      Upload Label (PDF / JPG / PNG) — SKU sẽ tự động thêm vào label
+                    </span>
+                  </label>
+                  <div id="fbm-label-drop-zone" style="border: 2px dashed var(--border-color); border-radius: var(--radius-md); padding: 20px 16px; text-align: center; cursor: pointer; transition: all 0.2s; background: rgba(0,0,0,0.1); position: relative;">
+                    <i data-lucide="upload-cloud" style="width:28px;height:28px;color:var(--text-muted); display:block; margin:0 auto 8px;"></i>
+                    <span id="fbm-label-drop-text" style="font-size:13px; color:var(--text-muted);">Kéo thả file vào đây hoặc <strong style="color:var(--primary-color);">bấm để chọn</strong></span>
+                    <span id="fbm-label-filename" style="display:none; font-size:12px; color:var(--success); margin-top:6px; display:none;"></span>
+                    <input type="file" id="fbm-label" accept=".pdf,.png,.jpg,.jpeg,.webp" style="position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;">
+                  </div>
+                  <div id="fbm-label-preview" style="display:none; margin-top:10px; padding:10px; background:rgba(var(--success-rgb,34,197,94),0.1); border:1px solid var(--success); border-radius:var(--radius-sm); font-size:12px; color:var(--success);"></div>
+                </div>
+                <button type="submit" class="btn btn-primary btn-block">Ghi nhận xuất kho FBM</button>
+              </form>
+            </div>
+
+            <!-- FBM List -->
+            <div class="card list-card">
+              <div class="card-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+                <h2>Lịch sử xuất kho lẻ FBM (BM)</h2>
+                <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+                  <div class="search-box sm" style="margin: 0;">
+                    <i data-lucide="search"></i>
+                    <input type="text" id="search-fbm" placeholder="Tìm theo ASIN, Tracking, Tên KH...">
+                  </div>
+                  <button class="btn btn-secondary" id="btn-import-bulk-pdf" style="border: 1px solid var(--success); color: var(--success); padding: 8px 14px; font-size: 12px; display: flex; align-items: center; gap: 6px; cursor: pointer;" title="Tự động bóc tách file PDF chứa nhiều Label FBM và khớp với hệ thống">
+                    <i data-lucide="file-text" style="width: 14px; height: 14px;"></i> 📄 Upload PDF Nhiều Label (Auto-Split)
+                    <input type="file" id="input-bulk-pdf" accept=".pdf" style="display: none;">
+                  </button>
+                  <button class="btn btn-secondary" id="btn-export-fbm" style="border: 1px solid var(--primary-color); color: var(--primary-color); padding: 8px 14px; font-size: 12px; display: flex; align-items: center; gap: 6px;">
+                    <i data-lucide="download" style="width: 14px; height: 14px;"></i> Xuất Excel
+                  </button>
+                </div>
+              </div>
+              <div class="table-responsive">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>STT</th>
+                      <th>Ngày xuất</th>
+                      <th>Tên KH</th>
+                      <th>ASIN</th>
+                      <th>SKU</th>
+                      <th>Mô tả</th>
+                      <th class="txt-center">SL gửi</th>
+                      <th>Trạng thái</th>
+                      <th>Mã vận đơn FBM</th>
+                      <th>Ghi chú</th>
+                      <th class="txt-center">Label</th>
+                      <th class="txt-center">Thao tác</th>
+                    </tr>
+                  </thead>
+                  <tbody id="fbm-list-body">
+                    <!-- Dynamic Rows -->
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Tab: FBA -->
+        <section id="view-fba" class="tab-view">
+          <div class="filter-actions">
+            <div class="search-box">
+              <i data-lucide="search"></i>
+              <input type="text" id="search-fba" placeholder="Tìm theo ASIN, Shipment ID...">
+            </div>
+            <div style="display: flex; gap: 8px;">
+              <button class="btn btn-secondary" id="btn-export-fba" style="border: 1px solid var(--primary-color); color: var(--primary-color);">
+                <i data-lucide="download"></i> Xuất Excel FBA
+              </button>
+              <button class="btn btn-primary" id="btn-add-fba">
+                <i data-lucide="plus"></i> Tạo lô FBA mới
+              </button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2>Lịch sử Packing List FBA</h2>
+            </div>
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                    <tr>
+                      <th>Ngày tạo</th>
+                      <th>Shipment Name / ID</th>
+                      <th class="txt-center">Tổng thùng</th>
+                      <th class="txt-center">Tổng units</th>
+                      <th>Packing Detail (Thùng × Nội dung)</th>
+                      <th>Trạng thái</th>
+                      <th>Ghi chú</th>
+                      <th class="txt-center">Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody id="fba-list-body">
+                  <!-- Dynamic Rows -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+        <!-- Tab: Users Management (Admin Only) -->
+        <section id="view-users" class="tab-view admin-only">
+          <div class="section-header">
+            <h2>Quản lý Tài khoản (Phân quyền)</h2>
+            <div class="header-actions">
+              <button id="btn-add-user" class="btn btn-primary">
+                <i data-lucide="user-plus"></i> Tạo tài khoản mới
+              </button>
+            </div>
+          </div>
+          
+          <div class="card table-card mt-4">
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Tài khoản</th>
+                    <th>Tên hiển thị</th>
+                    <th>Vai trò</th>
+                    <th>Kho phụ trách</th>
+                    <th>Trạng thái</th>
+                    <th style="width: 120px; text-align: center;">Thao tác</th>
+                  </tr>
+                </thead>
+                <tbody id="table-users-body">
+                  <tr><td colspan="6" style="text-align:center;">Đang tải dữ liệu...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </div>\n    </main>
+  </div>
+
+
+  <!-- MODAL: ADD/EDIT USER -->
+  <div class="modal" id="modal-user">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 id="modal-user-title">Tạo Tài khoản mới</h2>
+        <button class="close-modal" id="btn-close-user-modal">&times;</button>
+      </div>
+      <form id="form-user">
+        <input type="hidden" id="user-id">
+        <div class="form-group">
+          <label>Tên đăng nhập (Username) *</label>
+          <input type="text" id="user-username" class="form-control" required placeholder="Ví dụ: tx_manager">
+        </div>
+        <div class="form-group">
+          <label>Mật khẩu (Password) *</label>
+          <input type="text" id="user-password" class="form-control" required placeholder="Nhập mật khẩu (hiển thị để dễ lưu)">
+          <small class="text-muted" style="display:block;margin-top:4px;">Lưu ý: Mật khẩu hiện tại đang lưu dưới dạng văn bản thường (plain text) để Boss dễ quản lý/chỉnh sửa cho các kho.</small>
+        </div>
+        <div class="form-group">
+          <label>Tên hiển thị (Tên NV) *</label>
+          <input type="text" id="user-displayname" class="form-control" required placeholder="Ví dụ: Team Texas">
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Vai trò *</label>
+            <select id="user-role" class="form-control" required style="width: 100%">
+              <option value="warehouse">Quản lý Kho (Warehouse)</option>
+              <option value="admin">Admin / Boss (Full Quyền)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Kho Phụ trách</label>
+            <select id="user-warehouseId" class="form-control" style="width: 100%">
+              <!-- JS will populate -->
+            </select>
+            <small class="text-muted" style="display:block;margin-top:4px;">Chỉ có tác dụng với Vai trò Quản lý kho.</small>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Trạng thái Tài khoản</label>
+          <select id="user-active" class="form-control" style="width: 100%">
+            <option value="true">Đang hoạt động (Active)</option>
+            <option value="false">Đã khóa (Disabled)</option>
+          </select>
+        </div>
+        <div class="modal-footer" style="margin-top: 24px;">
+          <button type="button" class="btn btn-secondary" id="btn-cancel-user">Hủy bỏ</button>
+          <button type="submit" class="btn btn-primary" id="btn-save-user">Lưu Tài khoản</button>
+        </div>
+      </form>
+    </div>
+  </div>
+  <!-- Modal: Add / Edit Product -->
+  <div id="modal-add-product" class="modal">
+    <div class="modal-content" style="max-width: 520px;">
+      <div class="modal-header">
+        <h2 id="modal-product-title">📦 Tạo Mã Kho TGB (Mã Hàng Nhập)</h2>
+        <button class="close-modal" id="btn-close-modal">&times;</button>
+      </div>
+
+      <!-- Mode Switcher -->
+      <div class="modal-type-toggle" style="display: flex; gap: 8px; margin-bottom: 20px; background: rgba(0,0,0,0.25); padding: 4px; border-radius: 10px; border: 1px solid var(--border-color);">
+        <button type="button" id="toggle-modal-physical" class="btn btn-xs active" style="flex: 1; padding: 9px; font-size: 12px; font-weight: 600; border-radius: 7px; background: var(--primary-gradient); color: #fff; border: none; cursor: pointer;">
+          📦 1. Mã Kho TGB (Hàng Nhập Mua)
+        </button>
+        <button type="button" id="toggle-modal-virtual" class="btn btn-xs" style="flex: 1; padding: 9px; font-size: 12px; font-weight: 600; border-radius: 7px; background: transparent; color: var(--text-muted); border: none; cursor: pointer;">
+          🏷️ 2. Mã ASIN Amazon (Virtual/Pack)
+        </button>
+      </div>
+
+      <form id="form-add-product">
+        <!-- Field 1: Code (ASIN / SKU TGB) -->
+        <div class="form-group">
+          <label for="product-asin" id="lbl-product-code">Mã Kho TGB (Mã Sản Phẩm Nhập Mua)</label>
+          <input type="text" id="product-asin" placeholder="Ví dụ: CRAYON-24 hoặc STUR-STRAWBERRY-1PK" required>
+        </div>
+
+        <!-- Field 2: Secondary SKU / Barcode -->
+        <div class="form-group">
+          <label for="product-sku" id="lbl-product-sku">Mã Barcode / SKU Phụ (Không bắt buộc)</label>
+          <input type="text" id="product-sku" placeholder="Ví dụ: 0123456789 hoặc SKU nội bộ phụ...">
+        </div>
+
+        <!-- Field 3: Description -->
+        <div class="form-group">
+          <label for="product-desc" id="lbl-product-desc">Mô tả Sản phẩm Thực tế (Mua về kho)</label>
+          <textarea id="product-desc" rows="3" placeholder="Nhập tên / quy cách sản phẩm thực tế (Ví dụ: Bút màu Crayola 24 cây hộp giấy)..." required></textarea>
+        </div>
+
+        <!-- Container for Linked Amazon ASINs (Shown in Physical mode) -->
+        <div id="physical-linked-asins-container" style="display: block; border-top: 1px dashed var(--border-color); margin-top: 16px; padding-top: 16px;">
+          <h3 style="font-size: 12px; font-weight: 600; color: #10b981; margin-bottom: 8px; display: flex; align-items: center; gap: 6px;">
+            <i data-lucide="layers" style="width: 14px; height: 14px;"></i> Danh sách ASIN Amazon đang bán rút từ Mã Kho TGB này:
+          </h3>
+          <div id="linked-asins-list" style="font-size: 12px; color: var(--text-muted); background: rgba(0,0,0,0.15); padding: 10px; border-radius: 6px; border: 1px solid var(--border-color);">
+            <em style="color: var(--text-dark);">Chưa có ASIN Amazon nào ánh xạ đến mã này. Khi bán các pack, bạn có thể ánh xạ sang tab ASIN Amazon.</em>
+          </div>
+        </div>
+
+        <!-- Section for Mapping (Only shown in Virtual mode) -->
+        <div id="virtual-mapping-container" style="display: none; border-top: 1px dashed var(--border-color); margin-top: 16px; padding-top: 16px; background: rgba(99, 102, 241, 0.05); padding: 14px; border-radius: 8px;">
+          <h3 style="font-size: 13px; font-weight: 600; color: var(--primary-color); margin-bottom: 12px; display: flex; align-items: center; gap: 6px;">
+            <i data-lucide="git-branch" style="width: 14px; height: 14px;"></i> Ánh xạ đến Mã Kho TGB (Parent TGB SKU)
+          </h3>
+          <div class="form-group">
+            <label for="product-parent-asin">Mã Kho TGB tiêu hao (Parent TGB SKU)</label>
+            <input type="text" id="product-parent-asin" list="asin-list-data" placeholder="Chọn hoặc nhập Mã Kho TGB..." autocomplete="off">
+            <small style="color: var(--text-muted); font-size: 11px; display: block; margin-top: 4px;">
+              Chọn Mã Kho TGB mà ASIN bán hàng này sẽ trừ lùi tồn kho.
+            </small>
+          </div>
+          <div class="form-group" style="margin-bottom: 0;">
+            <label for="product-multiplier">Số lượng unit tiêu hao (Hệ số x Pack)</label>
+            <input type="number" id="product-multiplier" min="1" value="1" placeholder="Ví dụ: 10 (Pack x10)">
+            <small style="color: var(--text-muted); font-size: 11px; display: block; margin-top: 4px;">
+              Khi bán 1 unit ASIN này, hệ thống sẽ trừ BẤY NHIÊU unit từ Mã Kho TGB ở trên.
+            </small>
+          </div>
+        </div>
+
+        <div class="modal-footer" style="margin-top: 24px;">
+          <button type="button" class="btn btn-secondary" id="btn-cancel-modal">Hủy bỏ</button>
+          <button type="submit" class="btn btn-primary" id="btn-submit-product">Lưu Mã Kho TGB</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Edit Order -->
+  <div id="modal-edit-order" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>Chỉnh sửa đơn đặt hàng</h2>
+        <button class="close-modal" id="btn-close-edit-order">&times;</button>
+      </div>
+      <form id="form-edit-order">
+        <input type="hidden" id="edit-order-id">
+        <div class="form-group">
+          <label for="edit-order-asin">Mã ASIN</label>
+          <input type="text" id="edit-order-asin" required readonly style="opacity: 0.7; background: rgba(0,0,0,0.1);">
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="edit-order-qty">Số lượng mua</label>
+            <input type="number" id="edit-order-qty" min="1" required>
+          </div>
+          <div class="form-group">
+            <label for="edit-order-number">Mã đơn hàng</label>
+            <input type="text" id="edit-order-number">
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="edit-order-tracking">Mã vận đơn (Tracking)</label>
+          <input type="text" id="edit-order-tracking" required>
+        </div>
+        <div class="form-group">
+          <label for="edit-order-status">Trạng thái vận chuyển</label>
+          <select id="edit-order-status">
+            <option value="Đang vận chuyển">Đang vận chuyển</option>
+            <option value="Hàng sắp đến">Hàng sắp đến</option>
+            <option value="Đã đến kho">Hàng đã đến kho</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="edit-order-note">Ghi chú</label>
+          <input type="text" id="edit-order-note">
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" id="btn-cancel-edit-order">Hủy bỏ</button>
+          <button type="submit" class="btn btn-primary">Cập nhật đơn hàng</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Add FBA Shipment -->
+  <div id="modal-add-fba" class="modal">
+    <div class="modal-content" style="max-width: 1200px; width: 95%; max-height: 95vh; display: flex; flex-direction: column; padding: 0;">
+      <div class="modal-header" style="position: sticky; top: 0; background: var(--bg-card); z-index: 10; padding: 20px 24px 12px; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center;">
+        <h2 style="display:flex; align-items:center; gap:10px; margin: 0;">
+          <i data-lucide="package" style="width:20px;height:20px;color:var(--primary-color);"></i>
+          Tạo Packing List FBA mới
+        </h2>
+        <button class="close-modal" id="btn-close-fba-modal" style="position: static; font-size: 28px; line-height: 1; background: none; border: none; color: var(--text-muted); cursor: pointer;">&times;</button>
+      </div>
+
+      <!-- Main Columns Container -->
+      <div style="display: flex; flex: 1; overflow: hidden; min-height: 0;">
+        
+        <!-- Left Column: Available Products Search & Selection (Catalog) -->
+        <div style="width: 42%; border-right: 1px solid var(--border-color); display: flex; flex-direction: column; background: rgba(0,0,0,0.08); min-height: 0;">
+          <div style="padding: 16px 20px 8px;">
+            <div style="font-size:13px; font-weight:600; color:var(--text-main); margin-bottom:10px; display:flex; align-items:center; gap:6px;">
+              <i data-lucide="search" style="width:14px;height:14px;color:var(--primary-color);"></i>
+              Chọn nhanh sản phẩm từ Kho hàng
+            </div>
+            <input type="text" id="fba-catalog-search" placeholder="Tìm theo ASIN, SKU hoặc Tên..." 
+              style="padding:8px 12px; font-size:12px; background:rgba(0,0,0,0.2); border:1px solid var(--border-color); color:var(--text-main); border-radius:var(--radius-sm); width:100%; box-sizing:border-box;">
+          </div>
+          
+          <div id="fba-catalog-list" style="flex: 1; overflow-y: auto; padding: 0 20px 16px; display: flex; flex-direction: column; gap: 8px;">
+            <!-- Rendered dynamically via JavaScript -->
+          </div>
+        </div>
+
+        <!-- Right Column: Box-by-Box packing list -->
+        <div style="width: 58%; display: flex; flex-direction: column; background: var(--bg-card); min-height: 0;">
+          <form id="form-add-fba" style="display:flex; flex-direction:column; flex:1; min-height:0; margin:0;">
+            <div style="flex: 1; overflow-y: auto; padding: 20px 24px;">
+              <!-- Shipment info -->
+              <div style="background: rgba(99,102,241,0.08); border: 1px solid rgba(99,102,241,0.25); border-radius: var(--radius-md); padding: 14px 16px; margin-bottom: 16px;">
+                <div style="font-size:11px; font-weight:700; color:var(--primary-color); text-transform:uppercase; letter-spacing:0.08em; margin-bottom:10px;">📋 Thông tin Shipment</div>
+                <div class="form-row" style="margin:0;">
+                  <div class="form-group" style="margin-bottom:0;">
+                    <label for="fba-tracking">Shipment Name / ID <span style="color:var(--danger);">*</span></label>
+                    <input type="text" id="fba-tracking" placeholder="Ví dụ: FBA STA (07/07/2026)-PSC2" required autocomplete="off">
+                  </div>
+                  <div class="form-group" style="margin-bottom:0;">
+                    <label for="fba-note">Ghi chú lô hàng</label>
+                    <input type="text" id="fba-note" placeholder="Ví dụ: Gửi kho PSC2 Portland...">
+                  </div>
+                </div>
+              </div>
+
+              <!-- Summary panel (auto-calculated) -->
+              <div id="fba-summary-panel" style="background: rgba(16,185,129,0.07); border: 1px solid rgba(16,185,129,0.2); border-radius: var(--radius-md); padding: 12px 16px; margin-bottom: 16px; display:none;">
+                <div style="font-size:11px; font-weight:700; color:var(--success); text-transform:uppercase; letter-spacing:0.08em; margin-bottom:8px;">📊 Tổng hợp Packing List</div>
+                <div id="fba-summary-content" style="font-size:12px; color:var(--text-main); display:flex; flex-wrap:wrap; gap:12px;"></div>
+              </div>
+
+              <!-- Boxes container -->
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                <div style="font-size:13px; font-weight:600; color:var(--text-main); display:flex;align-items:center;gap:6px;">
+                  <i data-lucide="box" style="width:14px;height:14px;color:var(--warning);"></i>
+                  Danh sách đóng thùng
+                </div>
+                <button type="button" id="btn-fba-add-box" class="btn btn-secondary" style="padding: 5px 12px; font-size:12px; display:flex; align-items:center; gap:5px;">
+                  <i data-lucide="plus" style="width:13px;height:13px;"></i> Thêm thùng
+                </button>
+              </div>
+
+              <div id="fba-boxes-container" style="display: flex; flex-direction: column; gap: 12px; padding-right: 4px; margin-bottom: 16px;">
+                <!-- Dynamic box rows inserted here -->
+              </div>
+            </div>
+
+            <div class="modal-footer" style="border-top: 1px solid var(--border-color); padding: 16px 24px; background:var(--bg-card); display:flex; justify-content:flex-end; gap:12px;">
+              <button type="button" class="btn btn-secondary" id="btn-cancel-fba-modal">Hủy bỏ</button>
+              <button type="submit" class="btn btn-primary" style="display:flex;align-items:center;gap:6px;">
+                <i data-lucide="send" style="width:14px;height:14px;"></i>
+                Xác nhận & Trừ tồn kho
+              </button>
+            </div>
+          </form>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Edit RA Purchase -->
+  <div id="modal-edit-ra" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>Chỉnh sửa đơn mua hàng RA (Texas)</h2>
+        <button class="close-modal" id="btn-close-edit-ra">&times;</button>
+      </div>
+      <form id="form-edit-ra">
+        <input type="hidden" id="edit-ra-id">
+        <div class="form-row">
+          <div class="form-group">
+            <label for="edit-ra-date">Ngày mua</label>
+            <input type="text" id="edit-ra-date" placeholder="Ví dụ: 17/07/2026" required>
+          </div>
+          <div class="form-group">
+            <label for="edit-ra-buyer">Người mua <span style="color: var(--danger);">*</span></label>
+            <input type="text" id="edit-ra-buyer" required>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="edit-ra-store">Cửa hàng <span style="color: var(--danger);">*</span></label>
+            <input type="text" id="edit-ra-store" required>
+          </div>
+          <div class="form-group">
+            <label for="edit-ra-store-address">Địa chỉ / Chi nhánh</label>
+            <input type="text" id="edit-ra-store-address">
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="edit-ra-asin">Mã ASIN <span style="color: var(--danger);">*</span></label>
+          <input type="text" id="edit-ra-asin" list="asin-list-data" required autocomplete="off">
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="edit-ra-prod-id">Mã sản phẩm / Barcode (UPC)</label>
+            <input type="text" id="edit-ra-prod-id">
+          </div>
+          <div class="form-group">
+            <label for="edit-ra-pack">Quy cách (Pack)</label>
+            <input type="text" id="edit-ra-pack">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="edit-ra-qty-needed">Số lượng cần mua</label>
+            <input type="number" id="edit-ra-qty-needed" min="0">
+          </div>
+          <div class="form-group">
+            <label for="edit-ra-qty-bought">Số lượng thực mua <span style="color: var(--danger);">*</span></label>
+            <input type="number" id="edit-ra-qty-bought" min="0" required>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="edit-ra-cost-unit">Đơn giá ($)</label>
+            <input type="number" id="edit-ra-cost-unit" step="0.01" min="0">
+          </div>
+          <div class="form-group">
+            <label for="edit-ra-status">Trạng thái kho hàng</label>
+            <select id="edit-ra-status">
+              <option value="Chưa mua">Chưa mua</option>
+              <option value="Đang chuyển về prep">Đang chuyển về prep</option>
+              <option value="Đã về prep">Đã về prep</option>
+              <option value="Đã ship đi">Đã ship đi</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="edit-ra-note">Ghi chú</label>
+          <input type="text" id="edit-ra-note">
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" id="btn-cancel-edit-ra">Hủy bỏ</button>
+          <button type="submit" class="btn btn-primary">Cập nhật đơn mua RA</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Script initialization -->
+  <script src="app.js"></script>
+</body>
+</html>
+

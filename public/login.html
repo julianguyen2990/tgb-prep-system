@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TGB Prep — Đăng nhập</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0a0b14;
+      --bg-card: rgba(255,255,255,0.04);
+      --border: rgba(255,255,255,0.08);
+      --text: #e8eaf0;
+      --text-muted: #6b7280;
+      --primary: #6366f1;
+      --primary-hover: #5254cc;
+      --success: #10b981;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --font: 'Outfit', sans-serif;
+    }
+
+    body {
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* Animated background */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 60% 50% at 20% 40%, rgba(99,102,241,0.15) 0%, transparent 60%),
+        radial-gradient(ellipse 50% 60% at 80% 60%, rgba(16,185,129,0.1) 0%, transparent 60%),
+        radial-gradient(ellipse 40% 40% at 50% 100%, rgba(245,158,11,0.08) 0%, transparent 60%);
+      pointer-events: none;
+    }
+
+    .login-container {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 420px;
+      padding: 20px;
+    }
+
+    /* Logo / brand */
+    .brand {
+      text-align: center;
+      margin-bottom: 36px;
+    }
+    .brand-logo {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 64px;
+      height: 64px;
+      border-radius: 18px;
+      background: linear-gradient(135deg, #6366f1, #8b5cf6);
+      font-size: 22px;
+      font-weight: 900;
+      color: white;
+      margin-bottom: 16px;
+      box-shadow: 0 0 40px rgba(99,102,241,0.4);
+    }
+    .brand h1 {
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      color: var(--text);
+    }
+    .brand p {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-top: 6px;
+    }
+
+    /* Card */
+    .card {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 20px;
+      padding: 32px;
+      backdrop-filter: blur(20px);
+      box-shadow: 0 32px 64px rgba(0,0,0,0.4);
+    }
+
+    .card h2 {
+      font-size: 18px;
+      font-weight: 700;
+      margin-bottom: 24px;
+      color: var(--text);
+    }
+
+    /* Form */
+    .form-group {
+      margin-bottom: 16px;
+    }
+    .form-group label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 8px;
+    }
+    .form-group input {
+      width: 100%;
+      padding: 12px 14px;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 10px;
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 14px;
+      transition: all 0.2s;
+      outline: none;
+    }
+    .form-group input:focus {
+      border-color: var(--primary);
+      background: rgba(99,102,241,0.08);
+      box-shadow: 0 0 0 3px rgba(99,102,241,0.15);
+    }
+    .form-group input::placeholder { color: var(--text-muted); }
+
+    /* Warehouse chips (shown after login attempt to select warehouse if admin) */
+    .warehouse-chips {
+      display: none;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+    .warehouse-chips.visible { display: flex; }
+    .wh-chip {
+      padding: 8px 14px;
+      border-radius: 8px;
+      border: 1.5px solid var(--border);
+      background: rgba(255,255,255,0.04);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      font-family: var(--font);
+    }
+    .wh-chip:hover { background: rgba(255,255,255,0.08); }
+    .wh-chip.selected { border-color: var(--primary); background: rgba(99,102,241,0.15); color: var(--primary); }
+
+    /* Button */
+    .btn-login {
+      width: 100%;
+      padding: 13px;
+      background: linear-gradient(135deg, #6366f1, #8b5cf6);
+      border: none;
+      border-radius: 10px;
+      color: white;
+      font-family: var(--font);
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s;
+      margin-top: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .btn-login:hover { transform: translateY(-1px); box-shadow: 0 8px 24px rgba(99,102,241,0.4); }
+    .btn-login:active { transform: translateY(0); }
+    .btn-login:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+
+    /* Error */
+    .error-msg {
+      display: none;
+      background: rgba(239,68,68,0.1);
+      border: 1px solid rgba(239,68,68,0.3);
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 13px;
+      color: #f87171;
+      margin-bottom: 16px;
+    }
+    .error-msg.visible { display: block; }
+
+    /* Warehouse badge */
+    .wh-badge-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+    .wh-badge {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 14px;
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.06);
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .wh-badge:hover { background: rgba(255,255,255,0.07); border-color: rgba(255,255,255,0.12); }
+    .wh-badge.selected { border-color: var(--primary); background: rgba(99,102,241,0.1); }
+    .wh-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .wh-name { font-size: 14px; font-weight: 600; }
+    .wh-loc { font-size: 12px; color: var(--text-muted); }
+    .wh-check { margin-left: auto; font-size: 16px; display: none; }
+    .wh-badge.selected .wh-check { display: block; color: var(--primary); }
+
+    /* Admin warehouse select section */
+    .admin-wh-section {
+      display: none;
+      margin-bottom: 20px;
+    }
+    .admin-wh-section.visible { display: block; }
+    .admin-wh-section label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 10px;
+    }
+
+    /* Spinner */
+    .spinner {
+      width: 16px;
+      height: 16px;
+      border: 2px solid rgba(255,255,255,0.3);
+      border-top-color: white;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      display: none;
+    }
+    .btn-login.loading .spinner { display: block; }
+    .btn-login.loading .btn-text { display: none; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Footer */
+    .login-footer {
+      text-align: center;
+      margin-top: 20px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="login-container">
+    <div class="brand">
+      <div class="brand-logo">TGB</div>
+      <h1>TGB Prep System</h1>
+      <p>Hệ thống quản lý kho hàng đa chi nhánh</p>
+    </div>
+
+    <div class="card">
+      <h2>🔐 Đăng nhập</h2>
+
+      <div class="error-msg" id="error-msg"></div>
+
+      <form id="login-form">
+        <div class="form-group">
+          <label>Tên đăng nhập</label>
+          <input type="text" id="username" placeholder="Nhập tên đăng nhập..." autocomplete="username" autofocus>
+        </div>
+        <div class="form-group">
+          <label>Mật khẩu</label>
+          <input type="password" id="password" placeholder="Nhập mật khẩu..." autocomplete="current-password">
+        </div>
+
+        <!-- Admin: warehouse selector (shown only for admin role) -->
+        <div class="admin-wh-section" id="admin-wh-section">
+          <label>Chọn kho để xem (Admin)</label>
+          <div class="wh-badge-list" id="wh-badge-list">
+            <!-- Dynamic -->
+          </div>
+        </div>
+
+        <button type="submit" class="btn-login" id="btn-login">
+          <span class="spinner"></span>
+          <span class="btn-text">Đăng nhập</span>
+        </button>
+      </form>
+    </div>
+
+    <div class="login-footer">
+      TGB Prep Inventory System v6.0 · Multi-Warehouse
+    </div>
+  </div>
+
+  <script>
+    const API = '';
+    let warehouses = [];
+    let selectedWarehouse = null; // For admin
+    let loggedInUser = null;
+
+    // Load warehouses for display
+    async function loadWarehouses() {
+      try {
+        const res = await fetch(`${API}/api/warehouses`);
+        warehouses = await res.json();
+        renderWarehouseBadges();
+      } catch(e) {
+        console.warn('Cannot load warehouses:', e);
+      }
+    }
+
+    function renderWarehouseBadges() {
+      const list = document.getElementById('wh-badge-list');
+      // Add "All warehouses" option
+      const allOption = { id: null, name: 'Tất cả kho (Admin View)', location: 'Tổng quan toàn hệ thống', color: '#6366f1' };
+      const items = [allOption, ...warehouses];
+      list.innerHTML = items.map(wh => `
+        <div class="wh-badge ${selectedWarehouse === wh.id ? 'selected' : ''}" data-id="${wh.id || ''}" onclick="selectWarehouse('${wh.id || ''}', this)">
+          <div class="wh-dot" style="background: ${wh.color}"></div>
+          <div>
+            <div class="wh-name">${wh.name}</div>
+            <div class="wh-loc">${wh.location}</div>
+          </div>
+          <span class="wh-check">✓</span>
+        </div>
+      `).join('');
+    }
+
+    function selectWarehouse(id, el) {
+      selectedWarehouse = id || null;
+      document.querySelectorAll('.wh-badge').forEach(b => b.classList.remove('selected'));
+      el.classList.add('selected');
+    }
+
+    async function handleLogin(e) {
+      e.preventDefault();
+      const username = document.getElementById('username').value.trim();
+      const password = document.getElementById('password').value;
+      const btn = document.getElementById('btn-login');
+      const errorMsg = document.getElementById('error-msg');
+
+      if (!username || !password) {
+        showError('Vui lòng nhập đầy đủ thông tin.');
+        return;
+      }
+
+      btn.classList.add('loading');
+      btn.disabled = true;
+      errorMsg.classList.remove('visible');
+
+      try {
+        const res = await fetch(`${API}/api/auth/login`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username, password })
+        });
+        const data = await res.json();
+
+        if (!res.ok) {
+          showError(data.error || 'Đăng nhập thất bại.');
+          return;
+        }
+
+        // Save session
+        localStorage.setItem('tgb_token', data.token);
+        localStorage.setItem('tgb_user', JSON.stringify(data.user));
+
+        loggedInUser = data.user;
+
+        if (data.user.role === 'admin') {
+          // Show warehouse selector for admin
+          document.getElementById('admin-wh-section').classList.add('visible');
+          // Default: no warehouse filter (all)
+          selectedWarehouse = null;
+          // Re-render with current selection
+          renderWarehouseBadges();
+          // Change button text
+          btn.classList.remove('loading');
+          btn.disabled = false;
+          document.querySelector('.btn-text').textContent = 'Vào hệ thống →';
+          btn.onclick = goToDashboard;
+        } else {
+          // Manager: go directly
+          goToDashboard();
+        }
+      } catch(err) {
+        showError('Lỗi kết nối. Vui lòng thử lại.');
+      } finally {
+        btn.classList.remove('loading');
+        btn.disabled = false;
+      }
+    }
+
+    function goToDashboard() {
+      // Save admin's selected warehouse preference
+      if (loggedInUser && loggedInUser.role === 'admin' && selectedWarehouse !== undefined) {
+        localStorage.setItem('tgb_admin_warehouse', selectedWarehouse || '');
+      }
+      window.location.href = '/index.html';
+    }
+
+    function showError(msg) {
+      const el = document.getElementById('error-msg');
+      el.textContent = msg;
+      el.classList.add('visible');
+      const btn = document.getElementById('btn-login');
+      btn.classList.remove('loading');
+      btn.disabled = false;
+    }
+
+    // Check if already logged in
+    async function checkExistingSession() {
+      const token = localStorage.getItem('tgb_token');
+      if (!token) return;
+      try {
+        const res = await fetch(`${API}/api/auth/me`, {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        if (res.ok) {
+          window.location.href = '/index.html';
+        } else {
+          localStorage.removeItem('tgb_token');
+          localStorage.removeItem('tgb_user');
+        }
+      } catch(e) {}
+    }
+
+    document.getElementById('login-form').addEventListener('submit', handleLogin);
+    document.getElementById('password').addEventListener('keydown', e => {
+      if (e.key === 'Enter') handleLogin(e);
+    });
+
+    checkExistingSession();
+    loadWarehouses();
+  </script>
+</body>
+</html>
