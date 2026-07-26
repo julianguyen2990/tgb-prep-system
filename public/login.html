@@ -324,13 +324,15 @@
       }
     }
 
+    let isAdminStep2 = false;
+
     function renderWarehouseBadges() {
       const list = document.getElementById('wh-badge-list');
       // Add "All warehouses" option
       const allOption = { id: null, name: 'Tất cả kho (Admin View)', location: 'Tổng quan toàn hệ thống', color: '#6366f1' };
       const items = [allOption, ...warehouses];
       list.innerHTML = items.map(wh => `
-        <div class="wh-badge ${selectedWarehouse === wh.id ? 'selected' : ''}" data-id="${wh.id || ''}" onclick="selectWarehouse('${wh.id || ''}', this)">
+        <div class="wh-badge ${selectedWarehouse === (wh.id || null) ? 'selected' : ''}" data-id="${wh.id || ''}" onclick="selectWarehouse('${wh.id || ''}', this)">
           <div class="wh-dot" style="background: ${wh.color}"></div>
           <div>
             <div class="wh-name">${wh.name}</div>
@@ -344,11 +346,20 @@
     function selectWarehouse(id, el) {
       selectedWarehouse = id || null;
       document.querySelectorAll('.wh-badge').forEach(b => b.classList.remove('selected'));
-      el.classList.add('selected');
+      if (el) el.classList.add('selected');
+      if (isAdminStep2) {
+        goToDashboard();
+      }
     }
 
     async function handleLogin(e) {
-      e.preventDefault();
+      if (e) e.preventDefault();
+
+      if (isAdminStep2) {
+        goToDashboard();
+        return;
+      }
+
       const username = document.getElementById('username').value.trim();
       const password = document.getElementById('password').value;
       const btn = document.getElementById('btn-login');
@@ -383,17 +394,14 @@
         loggedInUser = data.user;
 
         if (data.user.role === 'admin') {
+          isAdminStep2 = true;
           // Show warehouse selector for admin
           document.getElementById('admin-wh-section').classList.add('visible');
-          // Default: no warehouse filter (all)
           selectedWarehouse = null;
-          // Re-render with current selection
           renderWarehouseBadges();
-          // Change button text
           btn.classList.remove('loading');
           btn.disabled = false;
           document.querySelector('.btn-text').textContent = 'Vào hệ thống →';
-          btn.onclick = goToDashboard;
         } else {
           // Manager: go directly
           goToDashboard();
