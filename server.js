@@ -405,20 +405,32 @@ function parseCSVLine(text) {
   return result;
 }
 
-// Seeding DB - Starts completely empty as requested by user
+// Seeding DB - Fresh database with default admin/warehouse users & warehouses
 function seedDb() {
-  console.log("🌱 Creating a fresh, empty database...");
+  console.log("🌱 Creating a fresh database with default users & warehouses...");
   const initialDb = {
     asinList: [],
+    productMappings: [],
     stock: [],
     purchasingSheet: [],
     fbm: [],
     fba: [],
-    ra: []
+    ra: [],
+    warehouses: [
+      { id: 'TX', name: 'Texas Prep', location: 'Dallas, TX', color: '#f59e0b', active: true },
+      { id: 'WA', name: 'Washington Prep', location: 'Seattle, WA', color: '#3b82f6', active: true },
+      { id: 'GA', name: 'Georgia Prep', location: 'Atlanta, GA', color: '#10b981', active: true }
+    ],
+    users: [
+      { id: 'admin-001', username: 'admin', password: 'tgb@admin2024', role: 'admin', warehouseId: null, displayName: 'Boss / Admin', active: true, createdAt: new Date().toISOString() },
+      { id: 'tx-001', username: 'texas', password: 'tx@prep2024', role: 'warehouse', warehouseId: 'TX', displayName: 'TX Manager', active: true, createdAt: new Date().toISOString() },
+      { id: 'wa-001', username: 'washington', password: 'wa@prep2024', role: 'warehouse', warehouseId: 'WA', displayName: 'WA Manager', active: true, createdAt: new Date().toISOString() },
+      { id: 'ga-001', username: 'georgia', password: 'ga@prep2024', role: 'warehouse', warehouseId: 'GA', displayName: 'GA Manager', active: true, createdAt: new Date().toISOString() }
+    ]
   };
 
   fs.writeFileSync(DB_PATH, JSON.stringify(initialDb, null, 2), 'utf8');
-  console.log("💾 Created initial db.json.");
+  console.log("💾 Created initial db.json with users and warehouses.");
   return initialDb;
 }
 
@@ -431,6 +443,21 @@ function readDb() {
     const data = fs.readFileSync(DB_PATH, 'utf8');
     const db = JSON.parse(data);
     if (!db.ra) db.ra = [];
+    if (!db.users || db.users.length === 0) {
+      db.users = [
+        { id: 'admin-001', username: 'admin', password: 'tgb@admin2024', role: 'admin', warehouseId: null, displayName: 'Boss / Admin', active: true, createdAt: new Date().toISOString() },
+        { id: 'tx-001', username: 'texas', password: 'tx@prep2024', role: 'warehouse', warehouseId: 'TX', displayName: 'TX Manager', active: true, createdAt: new Date().toISOString() },
+        { id: 'wa-001', username: 'washington', password: 'wa@prep2024', role: 'warehouse', warehouseId: 'WA', displayName: 'WA Manager', active: true, createdAt: new Date().toISOString() },
+        { id: 'ga-001', username: 'georgia', password: 'ga@prep2024', role: 'warehouse', warehouseId: 'GA', displayName: 'GA Manager', active: true, createdAt: new Date().toISOString() }
+      ];
+    }
+    if (!db.warehouses || db.warehouses.length === 0) {
+      db.warehouses = [
+        { id: 'TX', name: 'Texas Prep', location: 'Dallas, TX', color: '#f59e0b', active: true },
+        { id: 'WA', name: 'Washington Prep', location: 'Seattle, WA', color: '#3b82f6', active: true },
+        { id: 'GA', name: 'Georgia Prep', location: 'Atlanta, GA', color: '#10b981', active: true }
+      ];
+    }
     return db;
   } catch (err) {
     console.error("❌ Error reading db.json, reseeding...", err);
