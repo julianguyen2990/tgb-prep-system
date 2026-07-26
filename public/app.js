@@ -457,17 +457,18 @@ document.addEventListener('DOMContentLoaded', async () => {
       // 1. Stats
       const resStats = await authFetch(`/api/stats${wq}`);
       const stats = await resStats.json();
-      
-      statTotalAsins.innerText = stats.totalAsins;
-      statTotalStock.innerText = stats.totalStockItems;
-      statPendingOrders.innerText = stats.pendingOrders;
-      statMismatchCount.innerText = stats.mismatches;
-      mismatchBadgeCount.innerText = `${stats.mismatches} đơn cần xử lý`;
+      if (statTotalAsins) statTotalAsins.innerText = stats.totalAsins || 0;
+      if (statTotalStock) statTotalStock.innerText = stats.totalStockItems || 0;
+      if (statPendingOrders) statPendingOrders.innerText = stats.pendingOrders || 0;
+      if (statMismatchCount) statMismatchCount.innerText = stats.mismatches || 0;
+      if (mismatchBadgeCount) mismatchBadgeCount.innerText = `${stats.mismatches || 0} đơn cần xử lý`;
 
-      if (stats.mismatches > 0) {
-        mismatchStatCard.classList.add('pulse-alert');
-      } else {
-        mismatchStatCard.classList.remove('pulse-alert');
+      if (mismatchStatCard) {
+        if (stats.mismatches > 0) {
+          mismatchStatCard.classList.add('pulse-alert');
+        } else {
+          mismatchStatCard.classList.remove('pulse-alert');
+        }
       }
 
       // Fetch reference product mappings (shared catalog — no warehouse filter)
