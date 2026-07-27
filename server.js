@@ -1730,7 +1730,7 @@ app.post('/api/fbm/upload-bulk-pdf', requireAuth, upload.single('labelFile'), as
 
 // 7b. Create FBM (Manual input)
 app.post('/api/fbm', (req, res) => {
-  const { asin, sku, qty, tracking, note, customerName } = req.body;
+  const { orderNumber, asin, sku, qty, tracking, note, customerName, status, warehouseId } = req.body;
   if (!asin || !qty) {
     return res.status(400).json({ error: "Thiếu thông tin bắt buộc (ASIN, Số lượng)" });
   }
@@ -1739,27 +1739,87 @@ app.post('/api/fbm', (req, res) => {
   const cleanAsin = asin.toUpperCase().trim();
   const description = lookupDescription(cleanAsin, db.asinList);
 
+  // Normalize tracking: accept string or array, format into clean newline-separated list
+  let normalizedTracking = '';
+  if (Array.isArray(tracking)) {
+    normalizedTracking = tracking.map(t => String(t).trim()).filter(Boolean).join('\n');
+  } else if (typeof tracking === 'string') {
+    normalizedTracking = tracking.split(/[\r\n,]+/).map(t => t.trim()).filter(Boolean).join('\n');
+  }
+
   const newFbm = {
-    id: "FBM-" + (db.fbm.length + 1001),
-    stt: db.fbm.length + 1,
+    id: "FBM-" + ((db.fbm || []).length + 1001),
+    stt: (db.fbm || []).length + 1,
     date: getFormattedDate(),
+    orderNumber: (orderNumber || '').trim(),
     asin: cleanAsin,
-    sku: sku || cleanAsin,
-    customerName: customerName || '',
+    sku: (sku || cleanAsin).trim(),
+    customerName: (customerName || '').trim(),
     description,
     qty: Number(qty),
-    status: "Chưa gửi", // Created on dashboard, waiting for Prep to ship
-    tracking: tracking || '',
-    note: note || ''
+    status: status || "Chưa gửi", // Created on dashboard, waiting for Prep to ship
+    tracking: normalizedTracking,
+    note: (note || '').trim(),
+    warehouseId: warehouseId || (req.session ? req.session.warehouseId : null) || 'TX'
   };
 
+  if (!db.fbm) db.fbm = [];
   db.fbm.push(newFbm);
   
   // Deduct stock (outbound)
-  updateStock(cleanAsin,  Number(qty),  "outbound", db);
+  updateStock(cleanAsin, Number(qty), "outbound", db);
   writeDb(db);
 
   res.json({ success: true, fbm: newFbm });
+});
+
+// 7e. Update FBM (Edit existing order)
+app.put('/api/fbm/:id', (req, res) => {
+  const { id } = req.params;
+  const { orderNumber, asin, sku, qty, status, tracking, note, customerName, warehouseId } = req.body;
+  
+  const db = readDb();
+  if (!db.fbm) db.fbm = [];
+
+  const fbmIndex = db.fbm.findIndex(f => f.id === id);
+  if (fbmIndex === -1) return res.status(404).json({ error: "Không tìm thấy đơn FBM" });
+
+  const order = db.fbm[fbmIndex];
+  const oldAsin = order.asin;
+  const oldQty = Number(order.qty || 0);
+
+  // Normalize tracking
+  let normalizedTracking = order.tracking || '';
+  if (Array.isArray(tracking)) {
+    normalizedTracking = tracking.map(t => String(t).trim()).filter(Boolean).join('\n');
+  } else if (typeof tracking === 'string') {
+    normalizedTracking = tracking.split(/[\r\n,]+/).map(t => t.trim()).filter(Boolean).join('\n');
+  }
+
+  if (orderNumber !== undefined) order.orderNumber = String(orderNumber).trim();
+  if (customerName !== undefined) order.customerName = String(customerName).trim();
+  if (sku !== undefined) order.sku = String(sku).trim();
+  if (status !== undefined) order.status = String(status).trim();
+  if (tracking !== undefined) order.tracking = normalizedTracking;
+  if (note !== undefined) order.note = String(note).trim();
+  if (warehouseId !== undefined && warehouseId) order.warehouseId = warehouseId;
+
+  // Handle ASIN and QTY changes and adjust stock
+  const newAsin = asin ? asin.toUpperCase().trim() : oldAsin;
+  const newQty = qty !== undefined ? Number(qty) : oldQty;
+
+  if (newAsin !== oldAsin || newQty !== oldQty) {
+    // Revert old stock outbound
+    updateStock(oldAsin, -oldQty, "outbound", db);
+    // Apply new stock outbound
+    order.asin = newAsin;
+    order.description = lookupDescription(newAsin, db.asinList);
+    order.qty = newQty;
+    updateStock(newAsin, newQty, "outbound", db);
+  }
+
+  writeDb(db);
+  res.json({ success: true, fbm: order });
 });
 
 // 7c. Delete FBM
@@ -1773,7 +1833,7 @@ app.delete('/api/fbm/:id', (req, res) => {
   const fbmOrder = db.fbm[fbmIndex];
   
   // Restore stock (outboundQty decreases)
-  updateStock(fbmOrder.asin,  -fbmOrder.qty,  "outbound", db);
+  updateStock(fbmOrder.asin, -fbmOrder.qty, "outbound", db);
 
   db.fbm.splice(fbmIndex, 1);
   
@@ -2157,15 +2217,17 @@ app.get('/api/export-fba', (req, res) => {
 app.get('/api/export-fbm', (req, res) => {
   const db = readDb();
   // Include UTF-8 BOM to display Vietnamese characters correctly in Excel
-  let csv = '\uFEFFSTT,Ngày xuất,Tên KH,ASIN,SKU,Mô tả sản phẩm,Số lượng,Trạng thái,Mã vận đơn FBM,Ghi chú\n';
+  let csv = '\uFEFFSTT,Ngày xuất,Mã Order,Tên KH,ASIN,SKU,Mô tả sản phẩm,Số lượng,Trạng thái,Mã vận đơn FBM (Tracking),Ghi chú\n';
   
   (db.fbm || []).forEach((item, index) => {
+    const orderNumEscaped = `"${(item.orderNumber || '').replace(/"/g, '""')}"`;
     const custEscaped = `"${(item.customerName || '').replace(/"/g, '""')}"`;
     const descEscaped = `"${(item.description || '').replace(/"/g, '""')}"`;
-    const trackingEscaped = `"${(item.tracking || '').replace(/"/g, '""')}"`;
+    const trackingFormatted = (item.tracking || '').split(/[\r\n,]+/).map(t => t.trim()).filter(Boolean).join(' | ');
+    const trackingEscaped = `"${trackingFormatted.replace(/"/g, '""')}"`;
     const noteEscaped = `"${(item.note || '').replace(/"/g, '""')}"`;
     
-    csv += `${index + 1},${item.date || ''},${custEscaped},${item.asin},"${item.sku || ''}",${descEscaped},${item.qty || 0},"${item.status || ''}",${trackingEscaped},${noteEscaped}\n`;
+    csv += `${index + 1},${item.date || ''},${orderNumEscaped},${custEscaped},${item.asin},"${item.sku || ''}",${descEscaped},${item.qty || 0},"${item.status || ''}",${trackingEscaped},${noteEscaped}\n`;
   });
   
   res.setHeader('Content-Type', 'text/csv; charset=utf-8');

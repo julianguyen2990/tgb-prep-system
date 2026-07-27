@@ -564,19 +564,30 @@
                   <input type="text" id="fbm-sku" list="fbm-sku-list-data" placeholder="Ví dụ: NANA-MACADAMIA-FBM">
                   <datalist id="fbm-sku-list-data"></datalist>
                 </div>
-                <div class="form-group">
-                  <label for="fbm-customer">Tên khách hàng</label>
-                  <input type="text" id="fbm-customer" placeholder="Ví dụ: Nguyen Van A">
+                <div class="form-row">
+                  <div class="form-group">
+                    <label for="fbm-order-number">Mã đơn hàng (Order ID)</label>
+                    <input type="text" id="fbm-order-number" placeholder="Ví dụ: 114-1234567-8901234">
+                  </div>
+                  <div class="form-group">
+                    <label for="fbm-customer">Tên khách hàng</label>
+                    <input type="text" id="fbm-customer" placeholder="Ví dụ: Nguyen Van A">
+                  </div>
                 </div>
                 <div class="form-row">
                   <div class="form-group">
                     <label for="fbm-qty">Số lượng gửi</label>
                     <input type="number" id="fbm-qty" min="1" value="1" required>
                   </div>
-                  <div class="form-group">
-                    <label for="fbm-tracking">Mã vận đơn FBM (Tracking)</label>
-                    <input type="text" id="fbm-tracking" placeholder="Mã tracking USPS/UPS/FedEx">
-                  </div>
+                </div>
+                <div class="form-group">
+                  <label for="fbm-tracking">
+                    Mã vận đơn FBM (Tracking)
+                    <small style="color:var(--text-muted); font-size:11px; font-weight:normal; display:block; margin-top:2px;">
+                      📦 Hỗ trợ nhập nhiều mã tracking cho nhiều gói hàng trong cùng 1 order (mỗi mã 1 dòng hoặc cách nhau dấu phẩy).
+                    </small>
+                  </label>
+                  <textarea id="fbm-tracking" rows="3" placeholder="Nhập các mã tracking (ví dụ:&#10;1Z1234567890&#10;1Z0987654321)"></textarea>
                 </div>
                 <div class="form-group">
                   <label for="fbm-note">Ghi chú đơn lẻ</label>
@@ -608,7 +619,7 @@
                 <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
                   <div class="search-box sm" style="margin: 0;">
                     <i data-lucide="search"></i>
-                    <input type="text" id="search-fbm" placeholder="Tìm theo ASIN, Tracking, Tên KH...">
+                    <input type="text" id="search-fbm" placeholder="Tìm theo ASIN, Mã Order, Tracking, Tên KH...">
                   </div>
                   <button class="btn btn-secondary" id="btn-import-bulk-pdf" style="border: 1px solid var(--success); color: var(--success); padding: 8px 14px; font-size: 12px; display: flex; align-items: center; gap: 6px; cursor: pointer;" title="Tự động bóc tách file PDF chứa nhiều Label FBM và khớp với hệ thống">
                     <i data-lucide="file-text" style="width: 14px; height: 14px;"></i> 📄 Upload PDF Nhiều Label (Auto-Split)
@@ -625,13 +636,14 @@
                     <tr>
                       <th>STT</th>
                       <th>Ngày xuất</th>
+                      <th>Mã Order</th>
                       <th>Tên KH</th>
                       <th>ASIN</th>
                       <th>SKU</th>
                       <th>Mô tả</th>
                       <th class="txt-center">SL gửi</th>
                       <th>Trạng thái</th>
-                      <th>Mã vận đơn FBM</th>
+                      <th>Mã vận đơn FBM (Tracking)</th>
                       <th>Ghi chú</th>
                       <th class="txt-center">Label</th>
                       <th class="txt-center">Thao tác</th>
@@ -1058,6 +1070,69 @@
         <div class="modal-footer">
           <button type="button" class="btn btn-secondary" id="btn-cancel-edit-ra">Hủy bỏ</button>
           <button type="submit" class="btn btn-primary">Cập nhật đơn mua RA</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Edit FBM Order -->
+  <div class="modal" id="modal-edit-fbm">
+    <div class="modal-content" style="max-width: 540px;">
+      <div class="modal-header">
+        <h2>Chỉnh sửa đơn xuất kho FBM</h2>
+        <button class="btn-close" id="btn-close-edit-fbm">&times;</button>
+      </div>
+      <form id="form-edit-fbm">
+        <input type="hidden" id="edit-fbm-id">
+        <div class="form-row">
+          <div class="form-group">
+            <label for="edit-fbm-order-number">Mã đơn hàng (Order ID)</label>
+            <input type="text" id="edit-fbm-order-number" placeholder="Ví dụ: 114-1234567-8901234">
+          </div>
+          <div class="form-group">
+            <label for="edit-fbm-customer">Tên khách hàng</label>
+            <input type="text" id="edit-fbm-customer" placeholder="Ví dụ: Nguyen Van A">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="edit-fbm-asin">Mã ASIN</label>
+            <input type="text" id="edit-fbm-asin" list="fbm-asin-list-data" required>
+          </div>
+          <div class="form-group">
+            <label for="edit-fbm-sku">Mã SKU</label>
+            <input type="text" id="edit-fbm-sku">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="edit-fbm-qty">Số lượng gửi</label>
+            <input type="number" id="edit-fbm-qty" min="1" required>
+          </div>
+          <div class="form-group">
+            <label for="edit-fbm-status">Trạng thái</label>
+            <select id="edit-fbm-status">
+              <option value="Chưa gửi">Chưa gửi</option>
+              <option value="Đã gửi hàng">Đã gửi hàng</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="edit-fbm-tracking">
+            Mã vận đơn FBM (Tracking)
+            <small style="color:var(--text-muted); font-size:11px; font-weight:normal; display:block; margin-top:2px;">
+              📦 Hỗ trợ nhập nhiều mã tracking cho nhiều gói hàng (mỗi mã 1 dòng hoặc cách nhau bởi dấu phẩy).
+            </small>
+          </label>
+          <textarea id="edit-fbm-tracking" rows="3" placeholder="Nhập các mã tracking (mỗi mã 1 dòng)"></textarea>
+        </div>
+        <div class="form-group">
+          <label for="edit-fbm-note">Ghi chú</label>
+          <input type="text" id="edit-fbm-note">
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" id="btn-cancel-edit-fbm">Hủy bỏ</button>
+          <button type="submit" class="btn btn-primary">Lưu cập nhật FBM</button>
         </div>
       </form>
     </div>

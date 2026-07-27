@@ -1074,22 +1074,66 @@ document.addEventListener('DOMContentLoaded', async () => {
     lucide.createIcons();
   }
 
+  // Format tracking numbers (single or multiple) into clickable badges
+  function formatMultiTrackingHtml(trackingInput) {
+    if (!trackingInput) return '<span style="color:var(--text-muted); font-size:12px;">-</span>';
+    let trackings = [];
+    if (Array.isArray(trackingInput)) {
+      trackings = trackingInput.map(t => String(t).trim()).filter(Boolean);
+    } else if (typeof trackingInput === 'string') {
+      trackings = trackingInput.split(/[\r\n,]+/).map(t => t.trim()).filter(Boolean);
+    }
+    if (trackings.length === 0) return '<span style="color:var(--text-muted); font-size:12px;">-</span>';
+
+    const badgesHtml = trackings.map((num, idx) => {
+      const cleanNum = num.replace(/\s+/g, '');
+      let url = `https://t.17track.net/en#nums=${cleanNum}`;
+      if (/^1Z[A-Z0-9]{16}$/i.test(cleanNum)) {
+        url = `https://www.ups.com/track?tracknum=${cleanNum}`;
+      } else if (/^[0-9]{12,22}$/.test(cleanNum)) {
+        if (/^(92|93|94|95|82|70|14|23|03)/.test(cleanNum)) {
+          url = `https://tools.usps.com/go/TrackConfirmAction?tRef=fullpage&tLc=2&text28500=&tLabels=${cleanNum}`;
+        } else {
+          url = `https://www.fedex.com/fedextrack/?trknbr=${cleanNum}`;
+        }
+      }
+      return `<div style="display:inline-flex; align-items:center; margin:2px 3px 2px 0;">
+        <a href="${url}" target="_blank" title="Xem hành trình gói ${idx + 1}"
+          style="display:inline-flex; align-items:center; gap:4px; font-family:monospace; font-size:11px; background:rgba(255,255,255,0.06); padding:3px 7px; border-radius:6px; border:1px solid rgba(255,255,255,0.12); color:var(--text-main); text-decoration:none; transition:all 0.15s;">
+          <span style="color:var(--text-muted); font-size:9px;">Gói ${idx + 1}:</span>
+          <code style="font-weight:600; color:#38bdf8;">${cleanNum}</code>
+          <i data-lucide="external-link" style="width:10px;height:10px;color:var(--text-muted);"></i>
+        </a>
+      </div>`;
+    }).join('');
+
+    if (trackings.length > 1) {
+      return `<div>
+        <div style="margin-bottom:4px;"><span class="badge info" style="font-size:10px; padding:2px 6px;">📦 ${trackings.length} gói hàng (${trackings.length} trackings)</span></div>
+        <div style="display:flex; flex-wrap:wrap; gap:2px;">${badgesHtml}</div>
+      </div>`;
+    }
+    return badgesHtml;
+  }
+
   // Render FBM Table
   function renderFbm() {
     const fbmTbody = document.getElementById('fbm-list-body');
     if (!fbmTbody) return;
 
-    const searchTerm = searchFbm.value.toLowerCase().trim();
+    const searchTerm = searchFbm ? searchFbm.value.toLowerCase().trim() : '';
     let filteredFbm = fbm.filter(f =>
       f.asin.toLowerCase().includes(searchTerm) ||
+      (f.orderNumber && f.orderNumber.toLowerCase().includes(searchTerm)) ||
       (f.tracking && f.tracking.toLowerCase().includes(searchTerm)) ||
-      (f.customerName && f.customerName.toLowerCase().includes(searchTerm))
+      (f.customerName && f.customerName.toLowerCase().includes(searchTerm)) ||
+      (f.sku && f.sku.toLowerCase().includes(searchTerm))
     );
 
     if (filteredFbm.length === 0) {
       fbmTbody.innerHTML = `
         <tr>
-          <td colspan="12" class="txt-center" style="padding: 24px; color: var(--text-dark);">
+          <td colspan="13" class="txt-center" style="padding: 24px; color: var(--text-dark);">
             Không tìm thấy đơn FBM nào.
           </td>
         </tr>
@@ -1133,22 +1177,32 @@ document.addEventListener('DOMContentLoaded', async () => {
           </label>`;
       }
 
+      const orderNumberHtml = f.orderNumber
+        ? `<code style="font-family: monospace; font-size: 11px; color: var(--warning); font-weight: 600;">${f.orderNumber}</code>`
+        : '<span style="color:var(--text-muted); font-size:12px;">-</span>';
+
       tr.innerHTML = `
         <td>${f.stt}</td>
         <td>${f.date}</td>
+        <td>${orderNumberHtml}</td>
         <td><strong>${f.customerName || '-'}</strong></td>
         <td style="font-family: monospace; font-weight: bold; color: var(--primary-color);">${f.asin}</td>
         <td><code style="font-size:12px;">${f.sku || '-'}</code></td>
         <td><div class="desc-text" title="${f.description}">${f.description}</div></td>
         <td class="txt-center" style="font-weight: 600;">${f.qty}</td>
         <td>${statusBadge}</td>
-        <td><code style="font-family: monospace;">${f.tracking || 'Không có'}</code></td>
+        <td>${formatMultiTrackingHtml(f.tracking)}</td>
         <td style="font-style: italic; color: var(--text-muted); font-size:12px;">${f.note || '-'}</td>
         <td class="txt-center">${labelCell}</td>
         <td class="txt-center">
-          <button class="btn-icon btn-delete-fbm" data-id="${f.id}" title="Xóa" style="color: var(--danger); margin: 0 auto;">
-            <i data-lucide="trash-2" style="width:14px; height:14px;"></i>
-          </button>
+          <div style="display:flex; gap:6px; justify-content:center;">
+            <button class="btn-icon btn-edit-fbm" data-id="${f.id}" title="Chỉnh sửa đơn FBM" style="color: var(--primary-color);">
+              <i data-lucide="edit-3" style="width:14px; height:14px;"></i>
+            </button>
+            <button class="btn-icon btn-delete-fbm" data-id="${f.id}" title="Xóa" style="color: var(--danger);">
+              <i data-lucide="trash-2" style="width:14px; height:14px;"></i>
+            </button>
+          </div>
         </td>
       `;
       fbmTbody.appendChild(tr);
@@ -1489,6 +1543,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     formAddFbm.addEventListener('submit', async (e) => {
       e.preventDefault();
+      const orderNumber = document.getElementById('fbm-order-number') ? document.getElementById('fbm-order-number').value.trim() : '';
       const asin = document.getElementById('fbm-asin').value.toUpperCase().trim();
       const sku = document.getElementById('fbm-sku').value.trim();
       const customerName = document.getElementById('fbm-customer').value.trim();
@@ -1511,7 +1566,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         const res = await authFetch('/api/fbm', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ asin, sku, qty, tracking, note, customerName })
+          body: JSON.stringify({ orderNumber, asin, sku, qty, tracking, note, customerName })
         });
 
         if (!res.ok) {
