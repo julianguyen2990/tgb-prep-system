@@ -57,16 +57,22 @@ async function authFetch(url, options = {}) {
   return res;
 }
 
+// Immediate auth check before rendering
+if (!localStorage.getItem('tgb_token')) {
+  window.location.href = '/login.html';
+}
+
 // Redirect to login if not authenticated
 async function checkAuth() {
-  if (!AUTH.token) {
+  const token = localStorage.getItem('tgb_token');
+  if (!token) {
     window.location.href = '/login.html';
     return false;
   }
   try {
-    const res = await fetch('/api/auth/me', { headers: { 'Authorization': `Bearer ${AUTH.token}` } });
+    const res = await fetch('/api/auth/me', { headers: { 'Authorization': `Bearer ${token}` } });
     if (!res.ok) {
-      window.location.href = '/login.html';
+      AUTH.logout();
       return false;
     }
     const me = await res.json();
@@ -74,7 +80,7 @@ async function checkAuth() {
     localStorage.setItem('tgb_user', JSON.stringify(me));
     return true;
   } catch(e) {
-    window.location.href = '/login.html';
+    AUTH.logout();
     return false;
   }
 }
@@ -387,7 +393,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
     const children = productMappings.filter(p => p.parentAsin && p.parentAsin.toUpperCase().trim() === currentCode);
     if (children.length === 0) {
-      listEl.innerHTML = `<em style="color: var(--text-dark);">Chưa có ASIN Amazon nào liên kết đến Mã Kho TGB <strong>${currentCode}</strong>.</em>';
+      listEl.innerHTML = `<em style="color: var(--text-dark);">Chưa có ASIN Amazon nào liên kết đến Mã Kho TGB <strong>${currentCode}</strong>.</em>`;
     } else {
       listEl.innerHTML = children.map(c => `
         <div style="display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,0.05);">

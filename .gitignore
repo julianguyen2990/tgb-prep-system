@@ -2,5 +2,6 @@ node_modules/
 .env
 public/uploads/*
 !public/uploads/.gitkeep
+backups/*.json
 .DS_Store
 *.log
