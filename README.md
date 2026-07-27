@@ -16,9 +16,14 @@ Hệ thống này bao gồm **Local Dashboard** quản lý tồn kho và **Disco
     *   Tự động đối chiếu Số lượng mua vs Thực tế nhận, tính toán **Chênh lệch (Mismatch)**.
     *   **Cảnh báo thông minh**: Tự động nhận diện tin nhắn của kho nếu có lỗi (ví dụ: *móp, hỏng, thiếu, rách, bể, vỡ, sai*) để hiển thị Badge đỏ/cam nổi bật và bôi đỏ ô ghi chú có cảnh báo `⚠️`.
 
-### 2. Theo dõi Vận đơn (Direct Tracking Link)
+### 2. Quản lý Đơn Lẻ FBM (BM) & Tách Gói Hàng (Multi-Tracking)
+*   **Mã Order (Order ID)**: Bổ sung ô nhập Mã Order riêng cho đơn FBM (ví dụ: `114-1234567-8901234`) và cột Mã Order riêng biệt trong bảng quản lý.
+*   **Tách Gói Hàng (Nhiều Mã Tracking cho 1 Order)**: Ô nhập tracking dạng Textarea hỗ trợ nhập/dán nhiều mã tracking (mỗi mã 1 dòng hoặc cách nhau dấu phẩy). Hệ thống tự động chia thành các Badge tra cứu cho từng gói hàng (`Gói 1: 1Z...`, `Gói 2: 1Z...`) kèm đếm tổng số gói.
+*   **Chỉnh sửa Đơn FBM (Edit Modal)**: Hỗ trợ nút 📝 Sửa để cập nhật lại Mã Order, Tên KH, ASIN, SKU, Số lượng, Trạng thái, Danh sách Tracking và Ghi chú.
+
+### 3. Theo dõi Vận đơn (Direct Tracking Link) & Multi-Warehouse
 *   Tự động nhận diện định dạng mã vận đơn của các hãng phổ biến (**UPS, FedEx, USPS**) hoặc chuyển hướng qua **17Track** làm mặc định.
-*   Mã tracking trên bảng là liên kết click được, nhấp vào sẽ tự động chuyển hướng tới trang hành trình của hãng để xem trực tiếp miễn phí (không cần API Key AfterShip).
+*   Hỗ trợ quản lý phân quyền theo 3 kho Prep Center: **Texas Prep (TX)**, **Washington Prep (WA)**, **Georgia Prep (GA)** và giao diện **Admin View**.
 
 ---
 
