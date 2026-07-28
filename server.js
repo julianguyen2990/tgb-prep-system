@@ -1849,6 +1849,91 @@ app.post('/api/fbm/upload-bulk-pdf', requireAuth, upload.single('labelFile'), as
   }
 });
 
+// 7a3. Merge Selected FBM Shipping Labels PDF for Batch Printing
+app.post('/api/fbm/merge-labels', requireAuth, async (req, res) => {
+  try {
+    const { ids } = req.body;
+    if (!Array.isArray(ids) || ids.length === 0) {
+      return res.status(400).json({ error: "Vui lòng chọn ít nhất 1 đơn hàng FBM để in gộp label." });
+    }
+
+    const db = readDb();
+    const whFilter = getWarehouseFilter(req);
+    let selectedOrders = db.fbm.filter(f => ids.includes(f.id) && f.labelFile);
+
+    if (whFilter) {
+      selectedOrders = selectedOrders.filter(f => f.warehouseId === whFilter);
+    }
+
+    if (selectedOrders.length === 0) {
+      return res.status(400).json({ error: "Không tìm thấy đơn hàng nào có file label trong số các đơn đã chọn." });
+    }
+
+    // Sort by stt or date
+    selectedOrders.sort((a, b) => (a.stt || 0) - (b.stt || 0));
+
+    const mergedPdf = await PDFDocument.create();
+    let mergedPagesCount = 0;
+
+    for (const order of selectedOrders) {
+      const relPath = order.labelFile.startsWith('/') ? order.labelFile.slice(1) : order.labelFile;
+      const fullPath = path.join(__dirname, 'public', relPath);
+
+      if (!fs.existsSync(fullPath)) continue;
+
+      const ext = path.extname(fullPath).toLowerCase();
+      if (ext === '.pdf') {
+        try {
+          const pdfBytes = fs.readFileSync(fullPath);
+          const pdfDoc = await PDFDocument.load(pdfBytes);
+          const pageIndices = pdfDoc.getPageIndices();
+          const copiedPages = await mergedPdf.copyPages(pdfDoc, pageIndices);
+          copiedPages.forEach(page => mergedPdf.addPage(page));
+          mergedPagesCount += copiedPages.length;
+        } catch (err) {
+          console.error(`❌ Error embedding PDF for FBM order ${order.id}:`, err.message);
+        }
+      } else if (['.png', '.jpg', '.jpeg', '.webp'].includes(ext)) {
+        try {
+          const imgBytes = fs.readFileSync(fullPath);
+          let image;
+          if (ext === '.png') {
+            image = await mergedPdf.embedPng(imgBytes);
+          } else {
+            image = await mergedPdf.embedJpg(imgBytes);
+          }
+          const { width, height } = image.scale(1.0);
+          const page = mergedPdf.addPage([width, height]);
+          page.drawImage(image, { x: 0, y: 0, width, height });
+          mergedPagesCount++;
+        } catch (err) {
+          console.error(`❌ Error embedding image for FBM order ${order.id}:`, err.message);
+        }
+      }
+    }
+
+    if (mergedPagesCount === 0) {
+      return res.status(400).json({ error: "Không thể đọc hoặc gộp file label nào từ các đơn hàng đã chọn." });
+    }
+
+    const mergedBytes = await mergedPdf.save();
+    const filename = `Batch_Print_Labels_${Date.now()}.pdf`;
+    const outputPath = path.join(__dirname, 'public', 'uploads', filename);
+    fs.writeFileSync(outputPath, mergedBytes);
+
+    res.json({
+      success: true,
+      filename,
+      fileUrl: `/uploads/${filename}`,
+      count: mergedPagesCount,
+      totalOrders: selectedOrders.length
+    });
+  } catch (err) {
+    console.error("❌ Lỗi khi gộp file label:", err);
+    res.status(500).json({ error: "Lỗi gộp file label: " + err.message });
+  }
+});
+
 // 7b. Create FBM (Manual input)
 app.post('/api/fbm', (req, res) => {
   const { orderNumber, asin, sku, qty, tracking, note, customerName, status, warehouseId } = req.body;

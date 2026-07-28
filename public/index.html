@@ -621,6 +621,9 @@
                     <i data-lucide="search"></i>
                     <input type="text" id="search-fbm" placeholder="Tìm theo ASIN, Mã Order, Tracking, Tên KH...">
                   </div>
+                  <button class="btn btn-primary" id="btn-batch-print-labels" style="background: linear-gradient(135deg, #10b981, #059669); color: #fff; font-weight: 600; padding: 8px 14px; font-size: 12px; display: inline-flex; align-items: center; gap: 6px; border: none; cursor: pointer;" title="Tích chọn các đơn hàng bên dưới để gộp file PDF in nhãn 1 lần">
+                    <i data-lucide="printer" style="width: 14px; height: 14px;"></i> 🖨️ In / Tải gộp nhãn (<span id="cnt-selected-fbm">0</span>)
+                  </button>
                   <button class="btn btn-secondary" id="btn-import-bulk-pdf" style="border: 1px solid var(--success); color: var(--success); padding: 8px 14px; font-size: 12px; display: flex; align-items: center; gap: 6px; cursor: pointer;" title="Tự động bóc tách file PDF chứa nhiều Label FBM và khớp với hệ thống">
                     <i data-lucide="file-text" style="width: 14px; height: 14px;"></i> 📄 Upload PDF Nhiều Label (Auto-Split)
                     <input type="file" id="input-bulk-pdf" accept=".pdf" style="display: none;">
@@ -634,6 +637,7 @@
                 <table class="data-table">
                   <thead>
                     <tr>
+                      <th style="width: 36px; text-align: center;"><input type="checkbox" id="chk-fbm-select-all" style="cursor: pointer;" title="Chọn tất cả đơn FBM"></th>
                       <th>STT</th>
                       <th>Ngày xuất</th>
                       <th>Mã Order</th>

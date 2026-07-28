@@ -1257,6 +1257,19 @@ document.addEventListener('DOMContentLoaded', async () => {
     return badgesHtml;
   }
 
+  // Navigation & Selection State for FBM
+  let selectedFbmIds = new Set();
+
+  function updateFbmSelectionUI(filteredFbmList = []) {
+    const cntEl = document.getElementById('cnt-selected-fbm');
+    if (cntEl) cntEl.innerText = selectedFbmIds.size;
+
+    const chkAll = document.getElementById('chk-fbm-select-all');
+    if (chkAll && filteredFbmList.length > 0) {
+      chkAll.checked = filteredFbmList.every(f => selectedFbmIds.has(f.id));
+    }
+  }
+
   // Render FBM Table
   function renderFbm() {
     const fbmTbody = document.getElementById('fbm-list-body');
@@ -1271,10 +1284,12 @@ document.addEventListener('DOMContentLoaded', async () => {
       (f.sku && f.sku.toLowerCase().includes(searchTerm))
     );
 
+    updateFbmSelectionUI(filteredFbm);
+
     if (filteredFbm.length === 0) {
       fbmTbody.innerHTML = `
         <tr>
-          <td colspan="13" class="txt-center" style="padding: 24px; color: var(--text-dark);">
+          <td colspan="14" class="txt-center" style="padding: 24px; color: var(--text-dark);">
             Không tìm thấy đơn FBM nào.
           </td>
         </tr>
@@ -1322,7 +1337,12 @@ document.addEventListener('DOMContentLoaded', async () => {
         ? `<code style="font-family: monospace; font-size: 11px; color: var(--warning); font-weight: 600;">${f.orderNumber}</code>`
         : '<span style="color:var(--text-muted); font-size:12px;">-</span>';
 
+      const isChecked = selectedFbmIds.has(f.id);
+
       tr.innerHTML = `
+        <td class="txt-center">
+          <input type="checkbox" class="chk-fbm-select" data-id="${f.id}" ${isChecked ? 'checked' : ''} style="cursor: pointer; width: 15px; height: 15px;">
+        </td>
         <td>${f.stt}</td>
         <td>${f.date}</td>
         <td>${orderNumberHtml}</td>
@@ -1348,6 +1368,37 @@ document.addEventListener('DOMContentLoaded', async () => {
       `;
       fbmTbody.appendChild(tr);
     });
+
+    // Checkbox Listeners
+    fbmTbody.querySelectorAll('.chk-fbm-select').forEach(chk => {
+      chk.addEventListener('change', (e) => {
+        const id = e.target.getAttribute('data-id');
+        if (e.target.checked) {
+          selectedFbmIds.add(id);
+        } else {
+          selectedFbmIds.delete(id);
+        }
+        updateFbmSelectionUI(filteredFbm);
+      });
+    });
+
+    const chkAll = document.getElementById('chk-fbm-select-all');
+    if (chkAll) {
+      chkAll.replaceWith(chkAll.cloneNode(true));
+      const newChkAll = document.getElementById('chk-fbm-select-all');
+      newChkAll.checked = filteredFbm.length > 0 && filteredFbm.every(f => selectedFbmIds.has(f.id));
+      newChkAll.addEventListener('change', (e) => {
+        const isChecked = e.target.checked;
+        filteredFbm.forEach(f => {
+          if (isChecked) selectedFbmIds.add(f.id);
+          else selectedFbmIds.delete(f.id);
+        });
+        fbmTbody.querySelectorAll('.chk-fbm-select').forEach(c => {
+          c.checked = isChecked;
+        });
+        updateFbmSelectionUI(filteredFbm);
+      });
+    }
 
     // Bind delete listeners for FBM
     fbmTbody.querySelectorAll('.btn-delete-fbm').forEach(btn => {
