@@ -826,11 +826,32 @@
 
         <!-- Container for Linked Amazon ASINs (Shown in Physical mode) -->
         <div id="physical-linked-asins-container" style="display: block; border-top: 1px dashed var(--border-color); margin-top: 16px; padding-top: 16px;">
-          <h3 style="font-size: 12px; font-weight: 600; color: #10b981; margin-bottom: 8px; display: flex; align-items: center; gap: 6px;">
-            <i data-lucide="layers" style="width: 14px; height: 14px;"></i> Danh sách ASIN Amazon đang bán rút từ Mã Kho TGB này:
+          <h3 style="font-size: 13px; font-weight: 600; color: #10b981; margin-bottom: 10px; display: flex; align-items: center; gap: 6px;">
+            <i data-lucide="layers" style="width: 15px; height: 15px;"></i> Danh sách ASIN Amazon đang bán rút từ Mã Kho TGB này:
           </h3>
-          <div id="linked-asins-list" style="font-size: 12px; color: var(--text-muted); background: rgba(0,0,0,0.15); padding: 10px; border-radius: 6px; border: 1px solid var(--border-color);">
-            <em style="color: var(--text-dark);">Chưa có ASIN Amazon nào ánh xạ đến mã này. Khi bán các pack, bạn có thể ánh xạ sang tab ASIN Amazon.</em>
+
+          <!-- Interactive Selector for Linking Amazon ASINs -->
+          <div style="background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.2); padding: 12px; border-radius: 8px; margin-bottom: 12px;">
+            <div style="font-size: 11px; font-weight: 600; color: var(--text-main); margin-bottom: 6px; display:flex; justify-content:space-between; align-items:center;">
+              <span>+ Chọn ASIN Amazon từ danh sách để liên kết:</span>
+              <span style="font-size:10px; color:var(--text-muted);">Hệ số Pack = số unit TGB tiêu hao</span>
+            </div>
+            <div class="form-row" style="margin-bottom: 0; gap: 8px; display:flex;">
+              <div class="form-group" style="flex: 2; margin-bottom: 0;">
+                <input type="text" id="link-amazon-asin-input" list="asin-list-data" placeholder="Gõ tìm hoặc chọn mã ASIN Amazon..." style="font-size: 12px; padding: 7px 10px;" autocomplete="off">
+              </div>
+              <div class="form-group" style="flex: 1; margin-bottom: 0; min-width: 85px;">
+                <input type="number" id="link-amazon-multiplier-input" min="1" value="1" placeholder="Pack x1" title="Mỗi đơn bán ASIN này trừ bấy nhiêu unit TGB" style="font-size: 12px; padding: 7px 10px;">
+              </div>
+              <button type="button" id="btn-add-amazon-link" class="btn btn-secondary" style="font-size: 12px; padding: 7px 14px; border-color: #10b981; color: #10b981; white-space: nowrap; font-weight:600; cursor:pointer;">
+                + Liên kết
+              </button>
+            </div>
+          </div>
+
+          <!-- Dynamic Linked ASINs List -->
+          <div id="linked-asins-list" style="font-size: 12px; color: var(--text-muted); background: rgba(0,0,0,0.2); padding: 10px; border-radius: 6px; border: 1px solid var(--border-color); max-height: 200px; overflow-y: auto;">
+            <em style="color: var(--text-dark);">Chưa có ASIN Amazon nào liên kết đến mã này.</em>
           </div>
         </div>
 

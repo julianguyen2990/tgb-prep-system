@@ -407,7 +407,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       document.getElementById('product-parent-asin').value = '';
       document.getElementById('product-multiplier').value = '1';
 
-      renderLinkedAsins();
+      initTempLinkedAsins();
     } else {
       if (toggleModalVirtual) {
         toggleModalVirtual.style.background = 'var(--primary-gradient)';
@@ -431,29 +431,92 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   }
 
+  let tempLinkedAsins = [];
+
+  function initTempLinkedAsins(code) {
+    const currentCode = (code || document.getElementById('product-asin').value || '').toUpperCase().trim();
+    if (!currentCode) {
+      tempLinkedAsins = [];
+    } else {
+      tempLinkedAsins = (productMappings || [])
+        .filter(p => p.parentAsin && p.parentAsin.toUpperCase().trim() === currentCode)
+        .map(c => ({
+          asin: c.asin,
+          sku: c.sku || '',
+          description: c.description || '',
+          multiplier: c.multiplier || 1
+        }));
+    }
+    renderLinkedAsins();
+  }
+
   function renderLinkedAsins() {
     const listEl = document.getElementById('linked-asins-list');
     if (!listEl) return;
     const currentCode = document.getElementById('product-asin').value.toUpperCase().trim();
     if (!currentCode) {
-      listEl.innerHTML = '<em style="color: var(--text-dark);">Gõ Mã Kho TGB ở trên để xem các ASIN Amazon đang liên kết.</em>';
+      listEl.innerHTML = '<em style="color: var(--text-dark);">Nhập Mã Kho TGB ở trên để bắt đầu gán liên kết ASIN Amazon.</em>';
       return;
     }
-    const children = productMappings.filter(p => p.parentAsin && p.parentAsin.toUpperCase().trim() === currentCode);
-    if (children.length === 0) {
-      listEl.innerHTML = `<em style="color: var(--text-dark);">Chưa có ASIN Amazon nào liên kết đến Mã Kho TGB <strong>${currentCode}</strong>.</em>`;
+    if (tempLinkedAsins.length === 0) {
+      listEl.innerHTML = `<em style="color: var(--text-dark);">Chưa có ASIN Amazon nào liên kết đến Mã Kho TGB <strong>${currentCode}</strong>. Sử dụng khung chọn ở trên để thêm ASIN.</em>`;
     } else {
-      listEl.innerHTML = children.map(c => `
-        <div style="display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,0.05);">
-          <div>
+      listEl.innerHTML = tempLinkedAsins.map(c => `
+        <div style="display: flex; justify-content: space-between; align-items: center; padding: 6px 8px; border-bottom: 1px solid rgba(255,255,255,0.08); background: rgba(255,255,255,0.02); border-radius: 4px; margin-bottom: 4px;">
+          <div style="flex: 1; overflow: hidden; text-overflow: ellipsis; padding-right: 8px;">
             <strong style="color: #10b981; font-family: monospace;">${c.asin}</strong>
             ${c.sku ? `<span style="font-size: 11px; color: var(--warning); margin-left: 6px;">(${c.sku})</span>` : ''}
-            <div style="font-size: 11px; color: var(--text-muted);">${c.description}</div>
+            <div style="font-size: 11px; color: var(--text-muted); text-overflow: ellipsis; overflow: hidden; white-space: nowrap;">${c.description || 'ASIN Amazon'}</div>
           </div>
-          <span class="badge warning" style="font-size: 10px;">Pack x${c.multiplier}</span>
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <span class="badge warning" style="font-size: 10px; font-weight: 600;">Pack x${c.multiplier}</span>
+            <button type="button" class="btn-remove-link" data-asin="${c.asin}" style="background: none; border: none; color: var(--danger); cursor: pointer; font-size: 14px; padding: 2px 4px;" title="Hủy liên kết">🗑</button>
+          </div>
         </div>
       `).join('');
+
+      listEl.querySelectorAll('.btn-remove-link').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const targetAsin = btn.getAttribute('data-asin');
+          tempLinkedAsins = tempLinkedAsins.filter(a => a.asin.toUpperCase() !== targetAsin.toUpperCase());
+          renderLinkedAsins();
+        });
+      });
     }
+  }
+
+  const btnAddAmazonLink = document.getElementById('btn-add-amazon-link');
+  if (btnAddAmazonLink) {
+    btnAddAmazonLink.addEventListener('click', () => {
+      const inputAsinEl = document.getElementById('link-amazon-asin-input');
+      const inputMultEl = document.getElementById('link-amazon-multiplier-input');
+      if (!inputAsinEl) return;
+
+      const rawAsin = inputAsinEl.value.toUpperCase().trim();
+      if (!rawAsin) {
+        alert('Vui lòng nhập hoặc chọn mã ASIN Amazon');
+        return;
+      }
+
+      const mult = Number(inputMultEl ? inputMultEl.value : 1) || 1;
+      const match = (productMappings || []).find(p => p.asin.toUpperCase().trim() === rawAsin);
+
+      const existingIndex = tempLinkedAsins.findIndex(a => a.asin.toUpperCase().trim() === rawAsin);
+      if (existingIndex !== -1) {
+        tempLinkedAsins[existingIndex].multiplier = mult;
+      } else {
+        tempLinkedAsins.push({
+          asin: rawAsin,
+          sku: match ? match.sku || '' : '',
+          description: match ? match.description || '' : 'ASIN Amazon',
+          multiplier: mult
+        });
+      }
+
+      inputAsinEl.value = '';
+      if (inputMultEl) inputMultEl.value = '1';
+      renderLinkedAsins();
+    });
   }
 
   if (toggleModalPhysical) toggleModalPhysical.addEventListener('click', () => setModalProductMode('physical'));
@@ -461,7 +524,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   if (document.getElementById('product-asin')) {
     document.getElementById('product-asin').addEventListener('input', () => {
-      if (modalProductMode === 'physical') renderLinkedAsins();
+      if (modalProductMode === 'physical') initTempLinkedAsins();
     });
   }
 
@@ -896,7 +959,7 @@ document.addEventListener('DOMContentLoaded', async () => {
           document.getElementById('product-desc').value = product.description;
           document.getElementById('product-parent-asin').value = product.parentAsin || '';
           document.getElementById('product-multiplier').value = product.multiplier || 1;
-          renderLinkedAsins();
+          initTempLinkedAsins(product.asin);
           document.querySelector('#form-add-product button[type="submit"]').innerText = 'Cập nhật sản phẩm';
           modalAddProduct.classList.add('active');
         }

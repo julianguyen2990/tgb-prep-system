@@ -556,6 +556,15 @@ function recalculateStock(db) {
     return finalStock[key];
   }
 
+  // Ensure all catalog products in asinList exist in finalStock per warehouse
+  const warehouses = (db.warehouses && db.warehouses.length > 0) ? db.warehouses.map(w => w.id) : ['TX', 'WA', 'GA'];
+  asinList.forEach(item => {
+    const asin = item.asin.toUpperCase().trim();
+    warehouses.forEach(whId => {
+      getFinal(asin, whId);
+    });
+  });
+
   // Accumulate transactions to parents
   Object.values(rawStock).forEach(raw => {
     const info = getFinal(raw.asin, raw.warehouseId);
@@ -1080,8 +1089,8 @@ app.get('/api/products/mappings', (req, res) => {
 });
 
 // 3. Create Product
-app.post('/api/products', (req, res) => {
-  const { asin, sku, description, parentAsin, multiplier } = req.body;
+app.post('/api/products', requireAuth, (req, res) => {
+  const { asin, sku, description, parentAsin, multiplier, linkedAsins } = req.body;
   if (!asin || !description) {
     return res.status(400).json({ error: "ASIN và Mô tả không được để trống" });
   }
@@ -1091,18 +1100,74 @@ app.post('/api/products', (req, res) => {
   const cleanSku = sku ? sku.trim() : "";
   const cleanParentAsin = parentAsin ? parentAsin.toUpperCase().trim() : "";
   const cleanMultiplier = Number(multiplier) || 1;
+  const whFilter = getWarehouseFilter(req) || 'TX';
   
-  if (db.asinList.some(item => item.asin === cleanAsin && item.sku === cleanSku)) {
-    return res.status(400).json({ error: "Cặp ASIN-SKU này đã tồn tại trong danh sách" });
+  const existingIndex = db.asinList.findIndex(item => item.asin === cleanAsin && item.sku === cleanSku);
+  if (existingIndex !== -1) {
+    db.asinList[existingIndex] = {
+      asin: cleanAsin,
+      sku: cleanSku,
+      description,
+      parentAsin: cleanParentAsin || undefined,
+      multiplier: cleanParentAsin ? cleanMultiplier : undefined
+    };
+  } else {
+    db.asinList.push({
+      asin: cleanAsin,
+      sku: cleanSku,
+      description,
+      parentAsin: cleanParentAsin || undefined,
+      multiplier: cleanParentAsin ? cleanMultiplier : undefined
+    });
   }
-  
-  db.asinList.push({
-    asin: cleanAsin,
-    sku: cleanSku,
-    description,
-    parentAsin: cleanParentAsin || undefined,
-    multiplier: cleanParentAsin ? cleanMultiplier : undefined
-  });
+
+  // Ensure stock record exists for this product in db.stock
+  if (!db.stock) db.stock = [];
+  if (!db.stock.some(s => s.asin === cleanAsin && s.warehouseId === whFilter)) {
+    db.stock.push({
+      date: getFormattedDate(),
+      asin: cleanAsin,
+      sku: cleanSku,
+      description: description,
+      inboundQty: 0,
+      outboundQty: 0,
+      warehouseId: whFilter,
+      lastUpdated: getFormattedDate()
+    });
+  }
+
+  // Handle linked child ASINs mapping if provided
+  if (Array.isArray(linkedAsins)) {
+    const linkedSet = new Set(linkedAsins.map(l => (l.asin || '').toUpperCase().trim()));
+    // Revert any old children linked to cleanAsin if they were removed
+    db.asinList.forEach(item => {
+      if (item.parentAsin === cleanAsin && !linkedSet.has(item.asin)) {
+        item.parentAsin = undefined;
+        item.multiplier = undefined;
+      }
+    });
+
+    // Link new children
+    linkedAsins.forEach(link => {
+      const childAsin = (link.asin || '').toUpperCase().trim();
+      const childMult = Number(link.multiplier) || 1;
+      if (!childAsin || childAsin === cleanAsin) return;
+
+      const childItem = db.asinList.find(item => item.asin.toUpperCase().trim() === childAsin);
+      if (childItem) {
+        childItem.parentAsin = cleanAsin;
+        childItem.multiplier = childMult;
+      } else {
+        db.asinList.push({
+          asin: childAsin,
+          sku: childAsin,
+          description: `ASIN Amazon liên kết với ${cleanAsin}`,
+          parentAsin: cleanAsin,
+          multiplier: childMult
+        });
+      }
+    });
+  }
   
   writeDb(db);
   res.json({ success: true, message: "Đã thêm sản phẩm thành công" });
@@ -1111,7 +1176,7 @@ app.post('/api/products', (req, res) => {
 // 3b. Update Product
 app.put('/api/products/:asin', (req, res) => {
   const oldAsin = req.params.asin.toUpperCase().trim();
-  const { asin, sku, description, parentAsin, multiplier } = req.body;
+  const { asin, sku, description, parentAsin, multiplier, linkedAsins } = req.body;
   if (!asin || !description) {
     return res.status(400).json({ error: "ASIN và Mô tả không được để trống" });
   }
@@ -1121,6 +1186,7 @@ app.put('/api/products/:asin', (req, res) => {
   const cleanSku = sku ? sku.trim() : "";
   const cleanParentAsin = parentAsin ? parentAsin.toUpperCase().trim() : "";
   const cleanMultiplier = Number(multiplier) || 1;
+  const whFilter = getWarehouseFilter(req) || 'TX';
 
   // Find in asinList
   const asinIndex = db.asinList.findIndex(p => p.asin.toUpperCase().trim() === oldAsin);
@@ -1134,6 +1200,60 @@ app.put('/api/products/:asin', (req, res) => {
     parentAsin: cleanParentAsin || undefined,
     multiplier: cleanParentAsin ? cleanMultiplier : undefined
   };
+
+  // Ensure stock record
+  if (!db.stock) db.stock = [];
+  const stockItem = db.stock.find(s => s.asin === oldAsin);
+  if (stockItem) {
+    stockItem.asin = cleanNewAsin;
+    stockItem.sku = cleanSku;
+    stockItem.description = description;
+    stockItem.lastUpdated = getFormattedDate();
+  } else {
+    db.stock.push({
+      date: getFormattedDate(),
+      asin: cleanNewAsin,
+      sku: cleanSku,
+      description: description,
+      inboundQty: 0,
+      outboundQty: 0,
+      warehouseId: whFilter,
+      lastUpdated: getFormattedDate()
+    });
+  }
+
+  // Handle linked child ASINs mapping if provided
+  if (Array.isArray(linkedAsins)) {
+    const linkedSet = new Set(linkedAsins.map(l => (l.asin || '').toUpperCase().trim()));
+    // Revert any old children linked to cleanNewAsin if removed
+    db.asinList.forEach(item => {
+      if ((item.parentAsin === oldAsin || item.parentAsin === cleanNewAsin) && !linkedSet.has(item.asin)) {
+        item.parentAsin = undefined;
+        item.multiplier = undefined;
+      }
+    });
+
+    // Link new children
+    linkedAsins.forEach(link => {
+      const childAsin = (link.asin || '').toUpperCase().trim();
+      const childMult = Number(link.multiplier) || 1;
+      if (!childAsin || childAsin === cleanNewAsin) return;
+
+      const childItem = db.asinList.find(item => item.asin.toUpperCase().trim() === childAsin);
+      if (childItem) {
+        childItem.parentAsin = cleanNewAsin;
+        childItem.multiplier = childMult;
+      } else {
+        db.asinList.push({
+          asin: childAsin,
+          sku: childAsin,
+          description: `ASIN Amazon liên kết với ${cleanNewAsin}`,
+          parentAsin: cleanNewAsin,
+          multiplier: childMult
+        });
+      }
+    });
+  }
 
   // Update all related transactions
   db.purchasingSheet.forEach(o => { if (o.asin === oldAsin) { o.asin = cleanNewAsin; o.description = description; } });
