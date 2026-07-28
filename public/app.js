@@ -1259,6 +1259,14 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   // Navigation & Selection State for FBM
   let selectedFbmIds = new Set();
+  let filterFbmDate = ''; // 'YYYY-MM-DD' or '' for all dates
+
+  function formatIsoToVN(isoDate) {
+    if (!isoDate) return '';
+    const parts = isoDate.split('-');
+    if (parts.length !== 3) return '';
+    return `${parts[2]}/${parts[1]}/${parts[0]}`;
+  }
 
   function updateFbmSelectionUI(filteredFbmList = []) {
     const cntEl = document.getElementById('cnt-selected-fbm');
@@ -1913,6 +1921,37 @@ document.addEventListener('DOMContentLoaded', async () => {
   if (searchPo) searchPo.addEventListener('input', renderPo);
   if (searchPurchasing) searchPurchasing.addEventListener('input', renderPurchasing);
   if (searchFbm) searchFbm.addEventListener('input', renderFbm);
+
+  // FBM Date Filter Events
+  const inputFilterFbmDate = document.getElementById('filter-fbm-date');
+  if (inputFilterFbmDate) {
+    inputFilterFbmDate.addEventListener('change', (e) => {
+      filterFbmDate = e.target.value;
+      renderFbm();
+    });
+  }
+
+  const btnFbmFilterToday = document.getElementById('btn-fbm-filter-today');
+  if (btnFbmFilterToday) {
+    btnFbmFilterToday.addEventListener('click', () => {
+      const today = new Date();
+      const yyyy = today.getFullYear();
+      const mm = String(today.getMonth() + 1).padStart(2, '0');
+      const dd = String(today.getDate()).padStart(2, '0');
+      filterFbmDate = `${yyyy}-${mm}-${dd}`;
+      if (inputFilterFbmDate) inputFilterFbmDate.value = filterFbmDate;
+      renderFbm();
+    });
+  }
+
+  const btnFbmFilterAll = document.getElementById('btn-fbm-filter-all');
+  if (btnFbmFilterAll) {
+    btnFbmFilterAll.addEventListener('click', () => {
+      filterFbmDate = '';
+      if (inputFilterFbmDate) inputFilterFbmDate.value = '';
+      renderFbm();
+    });
+  }
   if (searchFba) searchFba.addEventListener('input', renderFba);
 
   // CSV Export

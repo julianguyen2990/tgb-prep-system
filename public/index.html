@@ -615,8 +615,19 @@
             <!-- FBM List -->
             <div class="card list-card">
               <div class="card-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
-                <h2>Lịch sử xuất kho lẻ FBM (BM)</h2>
+                <div>
+                  <h2>Lịch sử xuất kho lẻ FBM (BM)</h2>
+                </div>
                 <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+                  <!-- Date Filter Control -->
+                  <div style="display: flex; gap: 6px; align-items: center; background: rgba(255,255,255,0.06); padding: 4px 10px; border-radius: 8px; border: 1px solid var(--border-color);">
+                    <i data-lucide="calendar" style="width: 14px; height: 14px; color: var(--primary-color);"></i>
+                    <span style="font-size: 11px; color: var(--text-muted); font-weight: 600;">Ngày:</span>
+                    <input type="date" id="filter-fbm-date" style="background: transparent; border: none; color: #fff; font-size: 12px; font-family: inherit; cursor: pointer; outline: none;">
+                    <button type="button" class="btn btn-xs btn-secondary" id="btn-fbm-filter-today" style="font-size: 11px; padding: 3px 8px; cursor: pointer;">Hôm nay</button>
+                    <button type="button" class="btn btn-xs btn-secondary" id="btn-fbm-filter-all" style="font-size: 11px; padding: 3px 8px; cursor: pointer;">Tất cả</button>
+                  </div>
+
                   <div class="search-box sm" style="margin: 0;">
                     <i data-lucide="search"></i>
                     <input type="text" id="search-fbm" placeholder="Tìm theo ASIN, Mã Order, Tracking, Tên KH...">
@@ -633,6 +644,18 @@
                   </button>
                 </div>
               </div>
+
+              <!-- Daily Summary Bar -->
+              <div id="fbm-summary-bar" style="font-size: 12px; color: var(--text-muted); padding: 8px 18px; background: rgba(0,0,0,0.18); border-bottom: 1px solid var(--border-color); display: flex; gap: 18px; align-items: center; flex-wrap: wrap;">
+                <span>📦 Tổng đơn: <strong id="stat-fbm-total-orders" style="color: #fff; font-size: 13px;">0</strong> đơn</span>
+                <span style="color: rgba(255,255,255,0.2);">|</span>
+                <span>🏷️ Tổng unit: <strong id="stat-fbm-total-units" style="color: var(--primary-color); font-size: 13px;">0</strong> units</span>
+                <span style="color: rgba(255,255,255,0.2);">|</span>
+                <span>✅ Đã gửi: <strong id="stat-fbm-shipped-orders" style="color: var(--success); font-size: 13px;">0</strong> đơn</span>
+                <span style="color: rgba(255,255,255,0.2);">|</span>
+                <span>⏳ Chưa gửi: <strong id="stat-fbm-pending-orders" style="color: var(--warning); font-size: 13px;">0</strong> đơn</span>
+              </div>
+
               <div class="table-responsive">
                 <table class="data-table">
                   <thead>
