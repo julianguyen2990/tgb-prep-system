@@ -556,14 +556,15 @@ function recalculateStock(db) {
     return finalStock[key];
   }
 
-  // Ensure all catalog products in asinList exist in finalStock per warehouse
-  const warehouses = (db.warehouses && db.warehouses.length > 0) ? db.warehouses.map(w => w.id) : ['TX', 'WA', 'GA'];
-  asinList.forEach(item => {
-    const asin = item.asin.toUpperCase().trim();
-    warehouses.forEach(whId => {
+  // Preserve manually created stock entries from old db.stock (e.g. newly created TGB warehouse codes)
+  if (db.stock && Array.isArray(db.stock)) {
+    db.stock.forEach(s => {
+      if (!s.asin) return;
+      const asin = s.asin.toUpperCase().trim();
+      const whId = s.warehouseId || 'TX';
       getFinal(asin, whId);
     });
-  });
+  }
 
   // Accumulate transactions to parents
   Object.values(rawStock).forEach(raw => {

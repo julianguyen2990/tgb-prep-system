@@ -778,50 +778,39 @@ document.addEventListener('DOMContentLoaded', async () => {
     const thead = document.getElementById('stock-table-head');
     if (!tbody || !thead) return;
 
-    // Combine items from productMappings (shared catalog) and products (warehouse stock)
+    // 1. Physical TGB Stock Items (Kho TGB): ONLY items in products (db.stock)
     const stockMap = new Map((products || []).map(s => [s.asin, s]));
-    const allStockItems = [];
-    const processedAsins = new Set();
 
-    (productMappings || []).forEach(m => {
-      processedAsins.add(m.asin);
+    const physicalItems = (products || []).filter(s => !s.isChild).map(s => ({
+      asin: s.asin,
+      sku: s.sku || '',
+      description: s.description || '',
+      parentAsin: s.parentAsin || '',
+      multiplier: s.multiplier || 1,
+      isChild: false,
+      inboundQty: s.inboundQty || 0,
+      outboundQty: s.outboundQty || 0,
+      currentStock: s.currentStock !== undefined ? s.currentStock : ((s.inboundQty || 0) - (s.outboundQty || 0)),
+      lastUpdated: s.lastUpdated || s.date || 'Hôm nay'
+    }));
+
+    // 2. Virtual Amazon ASIN Items (Kho ASIN Amazon): Items from productMappings
+    const virtualItems = (productMappings || []).map(m => {
       const s = stockMap.get(m.asin) || {};
-      const isChild = !!(m.parentAsin || m.isChild);
-      allStockItems.push({
+      return {
         asin: m.asin,
         sku: m.sku || s.sku || '',
         description: m.description || s.description || '',
         parentAsin: m.parentAsin || s.parentAsin || '',
         multiplier: m.multiplier || s.multiplier || 1,
-        isChild: isChild,
+        isChild: !!(m.parentAsin || s.parentAsin),
         inboundQty: s.inboundQty || 0,
         outboundQty: s.outboundQty || 0,
         currentStock: s.currentStock !== undefined ? s.currentStock : ((s.inboundQty || 0) - (s.outboundQty || 0)),
         lastUpdated: s.lastUpdated || s.date || m.date || 'Hôm nay'
-      });
+      };
     });
 
-    (products || []).forEach(s => {
-      if (!processedAsins.has(s.asin)) {
-        processedAsins.add(s.asin);
-        allStockItems.push({
-          asin: s.asin,
-          sku: s.sku || '',
-          description: s.description || '',
-          parentAsin: s.parentAsin || '',
-          multiplier: s.multiplier || 1,
-          isChild: !!(s.parentAsin || s.isChild),
-          inboundQty: s.inboundQty || 0,
-          outboundQty: s.outboundQty || 0,
-          currentStock: s.currentStock !== undefined ? s.currentStock : ((s.inboundQty || 0) - (s.outboundQty || 0)),
-          lastUpdated: s.lastUpdated || s.date || 'Hôm nay'
-        });
-      }
-    });
-
-    // Update Badges
-    const physicalItems = allStockItems.filter(p => !p.isChild);
-    const virtualItems = allStockItems.filter(p => p.isChild);
     if (cntPhysicalBadge) cntPhysicalBadge.innerText = physicalItems.length;
     if (cntVirtualBadge) cntVirtualBadge.innerText = virtualItems.length;
 
