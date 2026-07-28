@@ -172,10 +172,58 @@ document.addEventListener('DOMContentLoaded', async () => {
   if (!isAuthed) return;
   renderAuthUI();
 
-
   // Navigation State
   let activeTab = 'overview';
   let activeSubtab = 'fbm';
+  let currentStockSubtab = 'physical'; // 'physical' = Kho TGB, 'virtual' = Kho ASIN Amazon
+
+  // Stock Subtab DOM Elements
+  const btnStockSubtabPhysical = document.getElementById('stock-subtab-physical');
+  const btnStockSubtabVirtual = document.getElementById('stock-subtab-virtual');
+  const cntPhysicalBadge = document.getElementById('cnt-physical-badge');
+  const cntVirtualBadge = document.getElementById('cnt-virtual-badge');
+
+  function updateStockSubtabUI() {
+    if (btnStockSubtabPhysical) {
+      if (currentStockSubtab === 'physical') {
+        btnStockSubtabPhysical.style.background = 'var(--primary-gradient)';
+        btnStockSubtabPhysical.style.color = '#fff';
+        btnStockSubtabPhysical.classList.add('active');
+      } else {
+        btnStockSubtabPhysical.style.background = 'rgba(255,255,255,0.05)';
+        btnStockSubtabPhysical.style.color = 'var(--text-dark)';
+        btnStockSubtabPhysical.classList.remove('active');
+      }
+    }
+
+    if (btnStockSubtabVirtual) {
+      if (currentStockSubtab === 'virtual') {
+        btnStockSubtabVirtual.style.background = 'var(--primary-gradient)';
+        btnStockSubtabVirtual.style.color = '#fff';
+        btnStockSubtabVirtual.classList.add('active');
+      } else {
+        btnStockSubtabVirtual.style.background = 'rgba(255,255,255,0.05)';
+        btnStockSubtabVirtual.style.color = 'var(--text-dark)';
+        btnStockSubtabVirtual.classList.remove('active');
+      }
+    }
+  }
+
+  if (btnStockSubtabPhysical) {
+    btnStockSubtabPhysical.addEventListener('click', () => {
+      currentStockSubtab = 'physical';
+      updateStockSubtabUI();
+      renderStock();
+    });
+  }
+
+  if (btnStockSubtabVirtual) {
+    btnStockSubtabVirtual.addEventListener('click', () => {
+      currentStockSubtab = 'virtual';
+      updateStockSubtabUI();
+      renderStock();
+    });
+  }
   
   // Data cache
   let products = [];
@@ -667,9 +715,50 @@ document.addEventListener('DOMContentLoaded', async () => {
     const thead = document.getElementById('stock-table-head');
     if (!tbody || !thead) return;
 
+    // Combine items from productMappings (shared catalog) and products (warehouse stock)
+    const stockMap = new Map((products || []).map(s => [s.asin, s]));
+    const allStockItems = [];
+    const processedAsins = new Set();
+
+    (productMappings || []).forEach(m => {
+      processedAsins.add(m.asin);
+      const s = stockMap.get(m.asin) || {};
+      const isChild = !!(m.parentAsin || m.isChild);
+      allStockItems.push({
+        asin: m.asin,
+        sku: m.sku || s.sku || '',
+        description: m.description || s.description || '',
+        parentAsin: m.parentAsin || s.parentAsin || '',
+        multiplier: m.multiplier || s.multiplier || 1,
+        isChild: isChild,
+        inboundQty: s.inboundQty || 0,
+        outboundQty: s.outboundQty || 0,
+        currentStock: s.currentStock !== undefined ? s.currentStock : ((s.inboundQty || 0) - (s.outboundQty || 0)),
+        lastUpdated: s.lastUpdated || s.date || m.date || 'Hôm nay'
+      });
+    });
+
+    (products || []).forEach(s => {
+      if (!processedAsins.has(s.asin)) {
+        processedAsins.add(s.asin);
+        allStockItems.push({
+          asin: s.asin,
+          sku: s.sku || '',
+          description: s.description || '',
+          parentAsin: s.parentAsin || '',
+          multiplier: s.multiplier || 1,
+          isChild: !!(s.parentAsin || s.isChild),
+          inboundQty: s.inboundQty || 0,
+          outboundQty: s.outboundQty || 0,
+          currentStock: s.currentStock !== undefined ? s.currentStock : ((s.inboundQty || 0) - (s.outboundQty || 0)),
+          lastUpdated: s.lastUpdated || s.date || 'Hôm nay'
+        });
+      }
+    });
+
     // Update Badges
-    const physicalItems = products.filter(p => !p.isChild);
-    const virtualItems = products.filter(p => p.isChild);
+    const physicalItems = allStockItems.filter(p => !p.isChild);
+    const virtualItems = allStockItems.filter(p => p.isChild);
     if (cntPhysicalBadge) cntPhysicalBadge.innerText = physicalItems.length;
     if (cntVirtualBadge) cntVirtualBadge.innerText = virtualItems.length;
 
