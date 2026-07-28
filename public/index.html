@@ -646,14 +646,18 @@
               </div>
 
               <!-- Daily Summary Bar -->
-              <div id="fbm-summary-bar" style="font-size: 12px; color: var(--text-muted); padding: 8px 18px; background: rgba(0,0,0,0.18); border-bottom: 1px solid var(--border-color); display: flex; gap: 18px; align-items: center; flex-wrap: wrap;">
-                <span>📦 Tổng đơn: <strong id="stat-fbm-total-orders" style="color: #fff; font-size: 13px;">0</strong> đơn</span>
+              <div id="fbm-summary-bar" style="font-size: 12px; color: var(--text-muted); padding: 8px 18px; background: rgba(0,0,0,0.18); border-bottom: 1px solid var(--border-color); display: flex; gap: 14px; align-items: center; flex-wrap: wrap;">
+                <span>📋 Tổng đơn: <strong id="stat-fbm-total-orders" style="color: #fff; font-size: 13px;">0</strong> đơn</span>
                 <span style="color: rgba(255,255,255,0.2);">|</span>
                 <span>🏷️ Tổng unit: <strong id="stat-fbm-total-units" style="color: var(--primary-color); font-size: 13px;">0</strong> units</span>
                 <span style="color: rgba(255,255,255,0.2);">|</span>
-                <span>✅ Đã gửi: <strong id="stat-fbm-shipped-orders" style="color: var(--success); font-size: 13px;">0</strong> đơn</span>
+                <span>⏳ Chưa gửi: <strong id="stat-fbm-pending-orders" style="color: #f59e0b; font-size: 13px;">0</strong></span>
                 <span style="color: rgba(255,255,255,0.2);">|</span>
-                <span>⏳ Chưa gửi: <strong id="stat-fbm-pending-orders" style="color: var(--warning); font-size: 13px;">0</strong> đơn</span>
+                <span>📦 Đang pack: <strong id="stat-fbm-packing-orders" style="color: #3b82f6; font-size: 13px;">0</strong></span>
+                <span style="color: rgba(255,255,255,0.2);">|</span>
+                <span>🚚 Chờ Pick up: <strong id="stat-fbm-pickup-orders" style="color: #a855f7; font-size: 13px;">0</strong></span>
+                <span style="color: rgba(255,255,255,0.2);">|</span>
+                <span>✅ Đã Drop: <strong id="stat-fbm-dropped-orders" style="color: #10b981; font-size: 13px;">0</strong></span>
               </div>
 
               <div class="table-responsive">
@@ -1160,8 +1164,10 @@
           <div class="form-group">
             <label for="edit-fbm-status">Trạng thái</label>
             <select id="edit-fbm-status">
-              <option value="Chưa gửi">Chưa gửi</option>
-              <option value="Đã gửi hàng">Đã gửi hàng</option>
+              <option value="Chưa gửi">⏳ Chưa gửi</option>
+              <option value="Đang pack">📦 Đang pack</option>
+              <option value="Chờ Pick up">🚚 Chờ Pick up</option>
+              <option value="Đã Drop">✅ Đã Drop</option>
             </select>
           </div>
         </div>

@@ -1257,6 +1257,28 @@ document.addEventListener('DOMContentLoaded', async () => {
     return badgesHtml;
   }
 
+  function getFbmStatusBadgeHtml(orderId, currentStatus) {
+    const status = currentStatus || 'Chưa gửi';
+    let badgeStyle = 'background: rgba(245, 158, 11, 0.15); color: #f59e0b; border: 1px solid rgba(245, 158, 11, 0.3);';
+    
+    if (status === 'Đang pack') {
+      badgeStyle = 'background: rgba(59, 130, 246, 0.15); color: #3b82f6; border: 1px solid rgba(59, 130, 246, 0.3);';
+    } else if (status === 'Chờ Pick up') {
+      badgeStyle = 'background: rgba(168, 85, 247, 0.15); color: #a855f7; border: 1px solid rgba(168, 85, 247, 0.3);';
+    } else if (status === 'Đã Drop' || status === 'Đã gửi hàng') {
+      badgeStyle = 'background: rgba(16, 185, 129, 0.15); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.3);';
+    }
+
+    return `
+      <select class="fbm-status-select" data-id="${orderId}" style="${badgeStyle} padding: 4px 8px; border-radius: 6px; font-weight: 600; font-size: 11px; cursor: pointer; outline: none; font-family: inherit;">
+        <option value="Chưa gửi" ${(!status || status === 'Chưa gửi') ? 'selected' : ''} style="background:#1e293b; color:#f59e0b;">⏳ Chưa gửi</option>
+        <option value="Đang pack" ${status === 'Đang pack' ? 'selected' : ''} style="background:#1e293b; color:#3b82f6;">📦 Đang pack</option>
+        <option value="Chờ Pick up" ${status === 'Chờ Pick up' ? 'selected' : ''} style="background:#1e293b; color:#a855f7;">🚚 Chờ Pick up</option>
+        <option value="Đã Drop" ${(status === 'Đã Drop' || status === 'Đã gửi hàng') ? 'selected' : ''} style="background:#1e293b; color:#10b981;">✅ Đã Drop</option>
+      </select>
+    `;
+  }
+
   // Navigation & Selection State for FBM
   let selectedFbmIds = new Set();
   let filterFbmDate = ''; // 'YYYY-MM-DD' or '' for all dates
@@ -1284,13 +1306,40 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (!fbmTbody) return;
 
     const searchTerm = searchFbm ? searchFbm.value.toLowerCase().trim() : '';
-    let filteredFbm = fbm.filter(f =>
-      f.asin.toLowerCase().includes(searchTerm) ||
-      (f.orderNumber && f.orderNumber.toLowerCase().includes(searchTerm)) ||
-      (f.tracking && f.tracking.toLowerCase().includes(searchTerm)) ||
-      (f.customerName && f.customerName.toLowerCase().includes(searchTerm)) ||
-      (f.sku && f.sku.toLowerCase().includes(searchTerm))
-    );
+    const filterDateVN = filterFbmDate ? formatIsoToVN(filterFbmDate) : '';
+
+    let filteredFbm = fbm.filter(f => {
+      const matchesSearch = f.asin.toLowerCase().includes(searchTerm) ||
+        (f.orderNumber && f.orderNumber.toLowerCase().includes(searchTerm)) ||
+        (f.tracking && f.tracking.toLowerCase().includes(searchTerm)) ||
+        (f.customerName && f.customerName.toLowerCase().includes(searchTerm)) ||
+        (f.sku && f.sku.toLowerCase().includes(searchTerm));
+
+      const matchesDate = !filterDateVN || f.date === filterDateVN;
+      return matchesSearch && matchesDate;
+    });
+
+    // Update Daily Summary Statistics
+    const totalOrders = filteredFbm.length;
+    const totalUnits = filteredFbm.reduce((sum, f) => sum + (Number(f.qty) || 0), 0);
+    const pendingOrders = filteredFbm.filter(f => !f.status || f.status === 'Chưa gửi').length;
+    const packingOrders = filteredFbm.filter(f => f.status === 'Đang pack').length;
+    const pickupOrders = filteredFbm.filter(f => f.status === 'Chờ Pick up').length;
+    const droppedOrders = filteredFbm.filter(f => f.status === 'Đã Drop' || f.status === 'Đã gửi hàng').length;
+
+    const elTotalOrders = document.getElementById('stat-fbm-total-orders');
+    const elTotalUnits = document.getElementById('stat-fbm-total-units');
+    const elPendingOrders = document.getElementById('stat-fbm-pending-orders');
+    const elPackingOrders = document.getElementById('stat-fbm-packing-orders');
+    const elPickupOrders = document.getElementById('stat-fbm-pickup-orders');
+    const elDroppedOrders = document.getElementById('stat-fbm-dropped-orders');
+
+    if (elTotalOrders) elTotalOrders.innerText = totalOrders;
+    if (elTotalUnits) elTotalUnits.innerText = totalUnits;
+    if (elPendingOrders) elPendingOrders.innerText = pendingOrders;
+    if (elPackingOrders) elPackingOrders.innerText = packingOrders;
+    if (elPickupOrders) elPickupOrders.innerText = pickupOrders;
+    if (elDroppedOrders) elDroppedOrders.innerText = droppedOrders;
 
     updateFbmSelectionUI(filteredFbm);
 
@@ -1311,9 +1360,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     fbmTbody.innerHTML = '';
     filteredFbm.forEach(f => {
       const tr = document.createElement('tr');
-      const statusBadge = f.status === 'Đã gửi hàng'
-        ? '<span class="badge success">Đã gửi hàng</span>'
-        : '<span class="badge warning">Chưa gửi</span>';
+      const statusBadge = getFbmStatusBadgeHtml(f.id, f.status);
 
       // Label cell
       let labelCell = '';

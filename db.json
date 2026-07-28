@@ -3418,7 +3418,36 @@
       "description": "Bath and Body Works Single Wallflowers Refill Bulb - Watermelon Lemonade"
     }
   ],
-  "stock": [],
+  "stock": [
+    {
+      "date": "28/07/2026",
+      "asin": "B08CHHT833",
+      "sku": "12pk Broad Line Markers",
+      "description": "Crayola Broad Line Markers (12pk), Assorted Bulk Markers for Kids, Arts & Crafts Supplies for Coloring Books, Construction Paper, Ages 3+",
+      "inboundQty": 0,
+      "outboundQty": 1,
+      "currentStock": 0,
+      "isChild": true,
+      "parentAsin": "DEMO-TGB-CODE-999",
+      "multiplier": 5,
+      "lastUpdated": "28/07/2026",
+      "warehouseId": "TX"
+    },
+    {
+      "date": "28/07/2026",
+      "asin": "DEMO-TGB-CODE-999",
+      "sku": "",
+      "description": "Sản phẩm mới (Chưa có mô tả)",
+      "inboundQty": 0,
+      "outboundQty": 5,
+      "currentStock": 0,
+      "isChild": false,
+      "parentAsin": null,
+      "multiplier": 1,
+      "lastUpdated": "28/07/2026",
+      "warehouseId": "TX"
+    }
+  ],
   "purchasingSheet": [],
   "fbm": [],
   "fba": [],

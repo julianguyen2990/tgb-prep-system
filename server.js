@@ -1979,6 +1979,28 @@ app.post('/api/fbm', (req, res) => {
   res.json({ success: true, fbm: newFbm });
 });
 
+// 7e1. Quick Status Update for FBM Order
+app.put('/api/fbm/:id/status', requireAuth, (req, res) => {
+  const { id } = req.params;
+  const { status } = req.body;
+  const validStatuses = ['Chưa gửi', 'Đang pack', 'Chờ Pick up', 'Đã Drop', 'Đã gửi hàng'];
+
+  if (!status || !validStatuses.includes(status)) {
+    return res.status(400).json({ error: "Trạng thái không hợp lệ. Vui lòng chọn 1 trong: Chưa gửi, Đang pack, Chờ Pick up, hoặc Đã Drop." });
+  }
+
+  const db = readDb();
+  if (!db.fbm) db.fbm = [];
+
+  const order = db.fbm.find(f => f.id === id);
+  if (!order) return res.status(404).json({ error: "Không tìm thấy đơn FBM" });
+
+  order.status = status;
+  writeDb(db);
+
+  res.json({ success: true, message: `Đã cập nhật trạng thái đơn thành "${status}"`, status });
+});
+
 // 7e. Update FBM (Edit existing order)
 app.put('/api/fbm/:id', (req, res) => {
   const { id } = req.params;
